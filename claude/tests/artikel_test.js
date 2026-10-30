@@ -51,9 +51,12 @@ const sichtbar = (p, id) => p.evaluate(id => getComputedStyle(document.getElemen
     ['3', 's1', 'd1', 'wie zuletzt', 'wie zuletzt']);
   await page.click('.karte-pille[data-wert="dringend"]');
   check('Wichtigkeit "Dringend" gewählt', await page.inputValue('#item-priority'), 'dringend');
-  await page.selectOption('#item-department', '');
-  check('Selbst geändert: "wie zuletzt" verschwindet', await page.textContent('#hinweis-abteilung'), '');
-  await page.selectOption('#item-department', 'd1');
+  // Seit 30.10.: Abteilung als Pillen, zweiter Tipp hebt die Wahl auf
+  check('Abteilung als Pille gewählt', await page.$$eval('#abteilung-pillen .abteilung-pille.aktiv', p => p.map(x => x.dataset.id)), ['d1']);
+  await page.click('#abteilung-pillen .abteilung-pille[data-id="d1"]');
+  check('Zweiter Tipp hebt die Wahl auf, "wie zuletzt" verschwindet',
+    [await page.inputValue('#item-department'), await page.textContent('#hinweis-abteilung'), await page.$$eval('#abteilung-pillen .aktiv', p => p.length)], ['', '', 0]);
+  await page.click('#abteilung-pillen .abteilung-pille[data-id="d1"]');
   await page.screenshot({ path: '/tmp/karte_einzeln_320.png', fullPage: true });
   await page.click('#artikel-zweit'); await page.waitForTimeout(350);
   check('Angelegt mit allen Werten', await page.evaluate(() => window.__db.shopping_items.filter(i => i.id.startsWith('n')).map(i => [i.name, i.menge, i.einheit, i.store_id, i.department_id, i.priority])),

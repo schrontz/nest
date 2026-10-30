@@ -203,10 +203,12 @@
         <label id="karte-laden-alle-zeile" class="karte-haken" style="display:none;">
           <input type="checkbox" id="karte-laden-alle" onchange="ladenFuerAlleGeaendert()"> Diesen Laden für alle weiteren Zutaten
         </label>
-        <label class="feld-label karte-label" for="item-department">Abteilung <span id="hinweis-abteilung" class="karte-hinweis"></span></label>
-        <select id="item-department" onchange="karteFeldGeaendert('abteilung')">
+        <span id="abteilung-label" class="feld-label karte-label">Abteilung <span id="hinweis-abteilung" class="karte-hinweis"></span></span>
+        <!-- Der Wert liegt weiter im (versteckten) select; gewählt wird über die Pillen darunter. -->
+        <select id="item-department" style="display:none;" aria-hidden="true" tabindex="-1" onchange="karteFeldGeaendert('abteilung')">
           <option value="">– keine Abteilung –</option>
         </select>
+        <div id="abteilung-pillen" class="abteilung-pillen" role="group" aria-labelledby="abteilung-label"></div>
         <span class="feld-label">Wichtigkeit</span>
         <input type="hidden" id="item-priority" value="normal">
         <div class="karte-pillen" role="group" aria-label="Wichtigkeit">

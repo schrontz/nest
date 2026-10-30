@@ -80,6 +80,7 @@
       selectEl.innerHTML = '<option value="">– keine Abteilung –</option>' +
         data.map(dep => `<option value="${dep.id}">${escapeHtml(dep.name)}</option>`).join('');
       selectEl.value = bisherigeAuswahl;
+      if (typeof renderAbteilungsPillen === 'function') renderAbteilungsPillen();
 
       loadItems();
     }
@@ -497,6 +498,9 @@
     function waehleVorschlag(id) {
       const item = allItems.find(i => i.id === id);
       if (!item) return;
+      // Laden vor dem Überschreiben merken: Die Karte kann ihn behalten
+      // ("wie eben", siehe karteNachVorschlag in artikel.js).
+      const ladenVorher = document.getElementById('item-store').value;
 
       document.getElementById('item-name').value = item.name;
       document.getElementById('item-menge').value = item.menge ?? '';
@@ -506,7 +510,7 @@
 
       versteckeVorschlaege();
       document.getElementById('add-status').textContent = '';
-      if (typeof karteNachVorschlag === 'function') karteNachVorschlag();
+      if (typeof karteNachVorschlag === 'function') karteNachVorschlag(ladenVorher);
     }
 
     // --- Zeilen erkennen ("2 Zwiebeln", "500 g Mehl") ------------------------

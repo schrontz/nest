@@ -73,6 +73,32 @@
       document.getElementById('item-store').value = e.store_id || '';
       document.getElementById('item-department').value = e.department_id || '';
       setzePrioritaet(e.priority || 'normal');
+      renderAbteilungsPillen();
+    }
+
+    // --- Abteilung als Pillen ----------------------------------------------
+    //
+    // Statt Dropdown: eine Pille je Abteilung, ein Tipp wählt, ein zweiter hebt
+    // die Wahl auf. Reihenfolge wie der Laufweg des gewählten Ladens
+    // (Abteilungsreihenfolge aus den Einstellungen), sonst alphabetisch --
+    // getOrderedDepartmentIds in liste.js macht genau das. Der Wert selbst
+    // liegt weiter im versteckten #item-department.
+    function renderAbteilungsPillen() {
+      const el = document.getElementById('abteilung-pillen');
+      if (!el || typeof getOrderedDepartmentIds !== 'function') return;
+      const storeId = document.getElementById('item-store').value;
+      const store = storeId && typeof storesFullById !== 'undefined' ? storesFullById[storeId] : null;
+      const gewaehlt = document.getElementById('item-department').value;
+      el.innerHTML = getOrderedDepartmentIds(store).map(id => `
+        <button type="button" class="abteilung-pille${id === gewaehlt ? ' aktiv' : ''}" data-id="${id}"
+                aria-pressed="${id === gewaehlt}" onclick="waehleAbteilung('${id}')">${escapeHtml(departmentsById[id])}</button>`).join('');
+    }
+
+    function waehleAbteilung(id) {
+      const sel = document.getElementById('item-department');
+      sel.value = sel.value === id ? '' : id;
+      karteFeldGeaendert('abteilung');
+      renderAbteilungsPillen();
     }
 
     function setzePrioritaet(wert) {
@@ -90,13 +116,22 @@
       if (feld === 'laden') {
         document.getElementById('hinweis-laden').textContent = '';
         if (karte && karte.ladenFuerAlle !== null) karte.ladenFuerAlle = document.getElementById('item-store').value;
+        renderAbteilungsPillen();   // anderer Laden, anderer Laufweg
       }
       if (feld === 'abteilung') document.getElementById('hinweis-abteilung').textContent = '';
     }
 
-    // Aufgerufen von waehleVorschlag() in liste.js
-    function karteNachVorschlag() {
-      setzeHinweise('wie zuletzt', 'wie zuletzt');
+    // Aufgerufen von waehleVorschlag() in liste.js. Ist in dieser Karte schon
+    // etwas gespeichert worden ("Speichern & nächster"), bleibt der Laden von
+    // eben: Wer gerade im Scheck-In einkauft, will den nächsten Artikel auch
+    // dort. Menge, Einheit und Abteilung kommen weiter vom letzten Kauf, die
+    // hängen am Artikel, nicht am Laden.
+    function karteNachVorschlag(ladenVorher) {
+      const wieEben = karte && karte.modus === 'einzeln' && karte.schonGespeichert && ladenVorher;
+      if (wieEben) document.getElementById('item-store').value = ladenVorher;
+      setzeHinweise(wieEben ? 'wie eben' : 'wie zuletzt',
+        document.getElementById('item-department').value ? 'wie zuletzt' : '');
+      renderAbteilungsPillen();
       karteGeaendert();
     }
 
@@ -178,6 +213,7 @@
       document.getElementById('item-menge').value = '';
       setzePrioritaet('normal');
       setzeHinweise('', '');
+      renderAbteilungsPillen();
       document.getElementById('add-status').textContent = '';
       document.getElementById('liste-status').textContent = '';
       zeigeKartenModus();
@@ -203,6 +239,7 @@
 
       if (weiter) {
         // Laden und Abteilung bleiben stehen -- oft kommt mehr aus demselben Laden
+        if (karte) karte.schonGespeichert = true;
         document.getElementById('item-name').value = '';
         document.getElementById('item-menge').value = '';
         setzePrioritaet('normal');
