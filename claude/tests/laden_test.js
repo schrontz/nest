@@ -36,7 +36,8 @@ function check(label, actual, expected) {
     return page;
   }
   const reihenfolge = p => p.$$eval('#item-list-offen h3.laden-kopf, #item-list-offen .woanders', e => e.map(x =>
-    x.classList.contains('woanders') ? '--woanders--' : x.textContent.trim()));
+    x.classList.contains('woanders') ? '--woanders--'
+      : [...x.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim()));  // ohne "⇄ alle"
   const knopf = p => p.$eval('#laden-modus .laden-knopf', e => e.textContent.trim());
   const banner = p => p.$eval('#laden-modus .laden-banner span', e => e.textContent.replace(/\s+/g, ' ').trim()).catch(() => null);
   const abhaken = async (p, name) => {

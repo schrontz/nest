@@ -1830,3 +1830,50 @@ body.karte-offen { overflow: hidden; }
   border-color: var(--color-secondary);
   color: #ffffff;
 }
+
+/* ---------- Einkaufsliste: alle Artikel eines Ladens verschieben ---------- */
+#item-list-offen .laden-kopf .umzug-knopf {
+  margin: 0 0 0 auto;
+  padding: 0.25rem 0.6rem;
+  min-height: 1.9rem;
+  border-radius: 999px;
+  background: #eef3f0;
+  color: var(--color-secondary-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+#item-list-offen .laden-kopf .umzug-knopf:hover { background: #dfeae4; color: var(--color-secondary-dark); }
+
+.umzug-wahl {
+  margin: 0.1rem 0 0.6rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 10px;
+  background: #f4f8f6;
+}
+
+.umzug-wahl p {
+  margin: 0 0 0.4rem;
+  color: var(--color-secondary-dark);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.umzug-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+
+#item-list-offen .umzug-chips button {
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  min-height: 2.1rem;
+  border: 1.5px solid #d3ddd8;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+#item-list-offen .umzug-chips button:hover { background: #f0f5f2; color: var(--color-text); }

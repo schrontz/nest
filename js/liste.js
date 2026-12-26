@@ -657,11 +657,16 @@
       return keys.map(key => {
         const store = key === 'none' ? null : storesFullById[key];
         const logo = store ? bildUrl(store.image_path) : null;
+        const umzug = key !== 'none' && allStores.length > 1 ? `
+          <button type="button" class="umzug-knopf" onclick="toggleUmzug('${key}')" aria-expanded="${umzugVon === key}"
+                  aria-label="Alle Artikel von ${escapeHtml(gruppen[key].name)} in einen anderen Laden verschieben">⇄ alle</button>` : '';
         return `
-        <h3 class="laden-kopf">
+        <h3 class="laden-kopf" data-store="${key}">
           ${logo ? `<img class="laden-logo" src="${logo}" alt="" loading="lazy">` : ''}
           ${escapeHtml(gruppen[key].name)}
+          ${umzug}
         </h3>
+        ${umzugVon === key ? renderUmzugWahl(key, gruppen[key].items.length) : ''}
         ${renderGroupedByDepartment(gruppen[key].items, key === 'none' ? null : key)}
       `;
       }).join('');
@@ -733,11 +738,82 @@
           <div class="woanders-liste">${renderGroupedByStore(woanders)}</div>` : '');
     }
 
+    // --- Alle Artikel eines Ladens verschieben ------------------------------
+    //
+    // Anlass: Man geht doch in einen anderen Laden als geplant. "⇄ alle" an
+    // der Laden-Überschrift, Ziel antippen, fertig -- ohne Rückfrage, dafür
+    // mit "Rückgängig" im Banner. Die Abteilung bleibt, sie gilt für alle Läden.
+    let umzugVon = null;            // store_id, dessen Zielwahl offen ist
+    let umzugRueckgaengig = null;   // { ids, von, vonName, nachName }
+
+    function renderUmzugWahl(von, anzahl) {
+      const ziele = allStores.filter(st => st.id !== von)
+        .sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+      const was = anzahl === 1 ? '1 Artikel' : `${anzahl} Artikel`;
+      return `
+        <div class="umzug-wahl">
+          <p>${was} von ${escapeHtml(storesById[von] || '')} verschieben nach:</p>
+          <div class="umzug-chips">
+            ${ziele.map(st => `<button type="button" onclick="verschiebeAlle('${von}', '${st.id}')">${escapeHtml(st.name)}</button>`).join('')}
+            <button type="button" onclick="verschiebeAlle('${von}', 'none')">Ohne Laden</button>
+            <button type="button" class="umzug-zu" onclick="toggleUmzug(null)" aria-label="Abbrechen">✕</button>
+          </div>
+        </div>`;
+    }
+
+    function toggleUmzug(storeId) {
+      umzugVon = storeId && umzugVon !== storeId ? storeId : null;
+      render();
+    }
+
+    async function verschiebeAlle(von, nach) {
+      const ids = allItems.filter(i => i.status === 'offen' && i.store_id === von).map(i => i.id);
+      umzugVon = null;
+      if (!ids.length) { render(); return; }
+      const ziel = nach === 'none' ? null : nach;
+      const { error } = await client.from('shopping_items').update({ store_id: ziel }).in('id', ids);
+      if (error) {
+        console.error("Fehler beim Verschieben:", error);
+        document.getElementById('liste-status').textContent = "Fehler: " + error.message;
+        render();
+        return;
+      }
+      umzugRueckgaengig = { ids, von, vonName: storesById[von] || '', nachName: ziel ? (storesById[ziel] || '') : 'Ohne Laden' };
+      loadItems();
+    }
+
+    async function umzugZuruecknehmen() {
+      const u = umzugRueckgaengig;
+      if (!u) return;
+      umzugRueckgaengig = null;
+      const { error } = await client.from('shopping_items').update({ store_id: u.von }).in('id', u.ids);
+      if (error) {
+        console.error("Fehler beim Zurücknehmen:", error);
+        document.getElementById('liste-status').textContent = "Fehler: " + error.message;
+      }
+      loadItems();
+    }
+
+    function schliesseUmzugBanner() {
+      umzugRueckgaengig = null;
+      renderLadenModus();
+    }
+
     function renderLadenModus() {
       const el = document.getElementById('laden-modus');
       if (!el) return;
       if (!allStores.length) { el.innerHTML = ''; return; }
       let html = '';
+      if (umzugRueckgaengig) {
+        const u = umzugRueckgaengig;
+        const was = u.ids.length === 1 ? '1 Artikel' : `${u.ids.length} Artikel`;
+        html += `
+          <div class="laden-banner umzug-banner" role="status">
+            <span>${was} von ${escapeHtml(u.vonName)} ${u.nachName === 'Ohne Laden' ? 'auf <b>Ohne Laden</b>' : `zu <b>${escapeHtml(u.nachName)}</b>`} verschoben.</span>
+            <button type="button" class="ja" onclick="umzugZuruecknehmen()">Rückgängig</button>
+            <button type="button" class="zu" onclick="schliesseUmzugBanner()" aria-label="Hinweis schließen">✕</button>
+          </div>`;
+      }
       if (ladenBanner && !ladenModus) {
         const n = woandersOffen(ladenBanner).length;
         if (n) {
