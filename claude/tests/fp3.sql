@@ -50,8 +50,8 @@ union all
 select 'CRON|' || jobname || '|' || schedule from cron.job
 ), norm as (
   select split_part(z,'|',1) as kat, regexp_replace(z, '\s+', ' ', 'g') as z from roh
-  -- Busenfreunde-App teilt sich die Datenbank, gehört nicht zu Nest
-  where z !~ '(^|[^a-z])bf_' and z !~ '^BUCKET\|busenfreunde\|'
+  -- Busenfreunde (bf_) und Skillet (sk_) teilen sich die Datenbank, gehören nicht zu Nest
+  where z !~ '(^|[^a-z])(bf|sk)_' and z !~ '^BUCKET\|busenfreunde\|'
 )
 select kat, count(*) as anzahl, md5(string_agg(z, E'\n' order by z)) as pruefsumme
 from norm group by kat order by kat;
