@@ -34,6 +34,13 @@
     <p id="recovery-status"></p>
   </div>
 
+  <!-- Haushalt konnte nicht geladen werden (auth.js, oeffneHaushalt) -->
+  <div id="verbindung-view" style="display:none;" role="status">
+    <h2>Gerade keine Verbindung</h2>
+    <p>Nest erreicht die Datenbank nicht. Eure Daten sind sicher, versuch es gleich noch einmal.</p>
+    <button type="button" id="verbindung-knopf" onclick="verbindungNochmal()">Nochmal versuchen</button>
+  </div>
+
   <div id="onboarding-view" style="display:none;">
     <h2>Haushalt erstellen</h2>
     <input type="text" id="new-household-name" placeholder="Name (z.B. Unsere WG)">

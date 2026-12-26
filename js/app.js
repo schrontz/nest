@@ -171,6 +171,7 @@
       document.getElementById('login-view').style.display = 'none';
       document.getElementById('onboarding-view').style.display = 'none';
       document.getElementById('recovery-view').style.display = 'none';
+      document.getElementById('verbindung-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'block';
       if (!appGestartet) {
         appGestartet = true;
@@ -222,6 +223,7 @@
       document.getElementById('login-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'none';
       document.getElementById('recovery-view').style.display = 'none';
+      document.getElementById('verbindung-view').style.display = 'none';
       document.getElementById('onboarding-view').style.display = 'block';
     }
 
@@ -306,14 +308,10 @@
       }
 
       if (session) {
-        currentHouseholdId = await loadHouseholdId(session.user.id);
-        if (currentHouseholdId) {
-          showApp(session);
-        } else {
-          showOnboarding();
-        }
+        await oeffneHaushalt(session);
       } else {
         appGestartet = false;
+        currentHouseholdId = null;
         showLogin();
       }
     });

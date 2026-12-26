@@ -83,18 +83,54 @@
         .select('household_id')
         .eq('user_id', userId)
         .maybeSingle();
-      if (error) {
-        console.error("Konnte household_id nicht laden:", error);
-        return null;
-      }
+      if (error) throw error;
       return data ? data.household_id : null;
     }
+
+    // Nach jeder Anmeldung und jedem Auffrischen. Wichtig ist der Unterschied
+    // zwischen "hat keinen Haushalt" und "konnte nicht laden": Nur im ersten
+    // Fall darf "Haushalt erstellen" erscheinen, sonst legt jemand bei einem
+    // Funkloch einen zweiten Haushalt an.
+    async function oeffneHaushalt(session) {
+      let haushaltId;
+      try {
+        haushaltId = await loadHouseholdId(session.user.id);
+      } catch (fehler) {
+        console.warn("Konnte household_id nicht laden:", fehler);
+        // Die App läuft schon: einfach weiterlaufen lassen.
+        if (!(appGestartet && currentHouseholdId)) zeigeVerbindungsfehler();
+        return;
+      }
+      currentHouseholdId = haushaltId;
+      if (haushaltId) showApp(session);
+      else showOnboarding();
+    }
+
+    function zeigeVerbindungsfehler() {
+      ['login-view', 'onboarding-view', 'recovery-view', 'app-view'].forEach(id => {
+        document.getElementById(id).style.display = 'none';
+      });
+      document.getElementById('verbindung-knopf').disabled = false;
+      document.getElementById('verbindung-view').style.display = 'block';
+    }
+
+    function verbindungNochmal() {
+      if (!currentSession) return;
+      document.getElementById('verbindung-knopf').disabled = true;
+      oeffneHaushalt(currentSession);
+    }
+
+    // Netz wieder da: von selbst weitermachen
+    window.addEventListener('online', () => {
+      if (document.getElementById('verbindung-view').style.display === 'block') verbindungNochmal();
+    });
 
     function showLogin() {
       document.getElementById('login-view').style.display = 'block';
       document.getElementById('onboarding-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'none';
       document.getElementById('recovery-view').style.display = 'none';
+      document.getElementById('verbindung-view').style.display = 'none';
     }
 
     // Der Link aus der Passwort-Mail erzeugt bereits eine gültige Session.
@@ -106,6 +142,7 @@
       document.getElementById('login-view').style.display = 'none';
       document.getElementById('onboarding-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'none';
+      document.getElementById('verbindung-view').style.display = 'none';
       document.getElementById('recovery-view').style.display = 'block';
 
       const email = (currentSession && currentSession.user) ? currentSession.user.email : null;
@@ -149,10 +186,5 @@
         showLogin();
         return;
       }
-      currentHouseholdId = await loadHouseholdId(session.user.id);
-      if (currentHouseholdId) {
-        showApp(session);
-      } else {
-        showOnboarding();
-      }
+      await oeffneHaushalt(session);
     }

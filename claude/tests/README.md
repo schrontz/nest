@@ -18,6 +18,7 @@ cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy
 - `verschieben_test.js` prüft das einmalige Verschieben von Aufgaben (Rhythmus bleibt), „Aufheben“, die Zurück-Taste und den Mülleimer.
 - `umzug_test.js` prüft „⇄ alle“ (Laden komplett verschieben, Rückgängig).
 - `ausfluege_test.js` prüft Ideen-Sammlung, Einplanen, Google-Kalender-Link und den Vorschlag auf dem Start (feste Daten im Januar 2027).
+- `verbindung_test.js` prüft, dass bei Ladefehlern nie „Haushalt erstellen“ erscheint, und das Wiederholen bei 401.
 - `laden_test.js` prüft „Ich bin gerade bei …“ und das Banner nach dem Abhaken.
 - `froster_portionen_test.js` prüft Portionen beim Einfrieren, die Bündelung und „+ Etwas einfrieren“.
 - `pflanzen_test.js` prüft Übersicht nach Zimmer, Kacheln, Tropfen, „💧 alle“ und die Detailansicht.

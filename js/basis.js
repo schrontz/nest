@@ -8,7 +8,22 @@
 
     const SUPABASE_URL = "https://qanbxxbbngctucjbzfeb.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_mQWyeC7aCRJn29MuHTGG1Q_9ArG0_1J";
-    const client = supabase.createClient("https://qanbxxbbngctucjbzfeb.supabase.co", "sb_publishable_mQWyeC7aCRJn29MuHTGG1Q_9ArG0_1J");
+
+    // Direkt nach dem Auffrischen der Anmeldung weist die Datenbank Abfragen
+    // manchmal für einen Moment mit 401 ab (26.12.2026 in den Logs gesehen).
+    // Deshalb bei 401 kurz warten und nochmal fragen. Das ist auch beim
+    // Schreiben unbedenklich: Eine abgewiesene Anfrage wurde nie ausgeführt.
+    async function fetchMitGeduld(adresse, optionen) {
+      const datenbank = String(adresse && adresse.url || adresse).includes('/rest/v1/');
+      for (const pause of [400, 1200]) {
+        const antwort = await fetch(adresse, optionen);
+        if (antwort.status !== 401 || !datenbank) return antwort;
+        await new Promise(weiter => setTimeout(weiter, pause));
+      }
+      return fetch(adresse, optionen);
+    }
+
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: fetchMitGeduld } });
 
     // Öffentlicher VAPID-Schlüssel für Web Push (unbedenklich im Client, das
     // Gegenstück/Geheimnis liegt nur serverseitig in Supabase Vault).
