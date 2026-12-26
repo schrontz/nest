@@ -279,6 +279,30 @@ comment on table public.freezer_items is
   'fuer den es eingeplant ist; ist der Termin vorbei, gilt es als gegessen. '
   'aufgebraucht_am nur fuer von Hand Abgehaktes (gegessen ohne Plan, weggeworfen).';
 
+-- Ausfluege: gemeinsame Ideensammlung. Der Zustand steckt im Datum: null =
+-- Idee, ab heute = geplant, vorbei = "Waren wir schon".
+create table if not exists public.ausfluege (
+  id uuid default gen_random_uuid() not null,
+  household_id uuid not null,
+  name text not null,
+  adresse text,
+  wo text,
+  notiz text,
+  datum date,
+  uebersprungen_woche date,
+  created_at timestamp with time zone default now() not null,
+  created_by uuid,
+  constraint ausfluege_pkey primary key (id),
+  constraint ausfluege_household_id_fkey foreign key (household_id) references public.households(id) on delete cascade,
+  constraint ausfluege_created_by_fkey foreign key (created_by) references auth.users(id) on delete set null,
+  constraint ausfluege_name_not_blank check ((char_length(btrim(name)) > 0)),
+  constraint ausfluege_wo_check check ((wo = any (array['draussen'::text, 'drinnen'::text])))
+);
+
+comment on table public.ausfluege is
+  'Ausflugsideen. datum null = Idee, ab heute = geplant, vergangen = erledigt. '
+  'uebersprungen_woche = Montag der Woche, in der die Idee nicht mehr vorgeschlagen werden soll.';
+
 create table if not exists public.push_subscriptions (
   id uuid default gen_random_uuid() not null,
   user_id uuid not null,
@@ -324,6 +348,8 @@ create index if not exists idx_meal_plan_household_datum on public.meal_plan usi
 create index if not exists idx_meal_plan_fuer on public.meal_plan using btree (fuer);
 create index if not exists idx_freezer_items_household_id on public.freezer_items using btree (household_id);
 create index if not exists idx_freezer_items_created_by on public.freezer_items using btree (created_by);
+create index if not exists idx_ausfluege_household_id on public.ausfluege using btree (household_id);
+create index if not exists idx_ausfluege_created_by on public.ausfluege using btree (created_by);
 create index if not exists idx_plant_care_tasks_assigned_to on public.plant_care_tasks using btree (assigned_to);
 create index if not exists idx_plant_care_tasks_completed_by on public.plant_care_tasks using btree (completed_by);
 create index if not exists idx_plant_care_tasks_created_by on public.plant_care_tasks using btree (created_by);
@@ -703,6 +729,10 @@ alter table public.plant_care_tasks    enable row level security;
 alter table public.push_subscriptions  enable row level security;
 alter table public.meal_plan           enable row level security;
 alter table public.freezer_items       enable row level security;
+alter table public.ausfluege           enable row level security;
+-- Ausdruecklich, nicht auf Supabases Standardrechte fuer neue Tabellen verlassen.
+grant select, insert, update, delete on public.ausfluege to authenticated;
+grant all on public.ausfluege to service_role;
 alter table public.join_attempts       enable row level security;  -- ohne Policy, siehe Kommentar oben
 
 drop policy if exists "Mitglieder sehen Aufgaben ihres Haushalts" on public.chores;
@@ -959,6 +989,35 @@ create policy "Mitglieder löschen Froster-Einträge ihres Haushalts"
    from household_members
   where (household_members.user_id = ( select auth.uid() as uid)))));
 
+-- Ausfluege
+drop policy if exists "Mitglieder sehen Ausflüge ihres Haushalts" on public.ausfluege;
+create policy "Mitglieder sehen Ausflüge ihres Haushalts"
+  on public.ausfluege for select to public
+  using ((household_id in ( select household_members.household_id
+   from household_members
+  where (household_members.user_id = ( select auth.uid() as uid)))));
+
+drop policy if exists "Mitglieder fügen Ausflüge für ihren Haushalt hinzu" on public.ausfluege;
+create policy "Mitglieder fügen Ausflüge für ihren Haushalt hinzu"
+  on public.ausfluege for insert to public
+  with check ((household_id in ( select household_members.household_id
+   from household_members
+  where (household_members.user_id = ( select auth.uid() as uid)))));
+
+drop policy if exists "Mitglieder ändern Ausflüge ihres Haushalts" on public.ausfluege;
+create policy "Mitglieder ändern Ausflüge ihres Haushalts"
+  on public.ausfluege for update to public
+  using ((household_id in ( select household_members.household_id
+   from household_members
+  where (household_members.user_id = ( select auth.uid() as uid)))));
+
+drop policy if exists "Mitglieder löschen Ausflüge ihres Haushalts" on public.ausfluege;
+create policy "Mitglieder löschen Ausflüge ihres Haushalts"
+  on public.ausfluege for delete to public
+  using ((household_id in ( select household_members.household_id
+   from household_members
+  where (household_members.user_id = ( select auth.uid() as uid)))));
+
 -- Haushalt selbst
 drop policy if exists "Mitglieder sehen ihren Haushalt" on public.households;
 create policy "Mitglieder sehen ihren Haushalt"
@@ -1071,6 +1130,7 @@ alter publication supabase_realtime add table public.stores;
 alter publication supabase_realtime add table public.departments;
 alter publication supabase_realtime add table public.meal_plan;
 alter publication supabase_realtime add table public.freezer_items;
+alter publication supabase_realtime add table public.ausfluege;
 
 
 -- ============ 9. Storage ============

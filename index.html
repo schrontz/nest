@@ -49,13 +49,14 @@
   </div>
 
   <div id="app-view" style="display:none;">
-    <!-- Startbildschirm: vier Kacheln, Zahlen und Texte füllt start.js -->
+    <!-- Startbildschirm: fünf Kacheln, Zahlen und Texte füllt start.js -->
     <div id="start-view" style="display:none;">
       <div class="start-kopf">
         <span id="start-datum" class="start-datum"></span>
         <button type="button" class="rund-knopf" id="settings-btn-start" onclick="showSettings()" aria-label="Einstellungen">⚙</button>
       </div>
       <div id="start-hinweis" class="start-hinweis" style="display:none;" role="status"></div>
+      <div id="start-ausflug" class="start-ausflug" style="display:none;"></div>
       <div class="kachel-raster">
 
         <button type="button" class="kachel kachel-liste" id="kachel-liste" onclick="showTab('liste')">
@@ -121,6 +122,18 @@
           </svg>
           <span class="kachel-name">Pflanzen</span>
           <span class="kachel-info" id="kachel-info-pflanzen"></span>
+        </button>
+
+        <button type="button" class="kachel kachel-breit kachel-ausfluege" id="kachel-ausfluege" onclick="showTab('ausfluege')">
+          <svg viewBox="0 0 120 90" aria-hidden="true">
+            <circle cx="92" cy="22" r="11" fill="#f0c04f"/>
+            <path d="M8 80 L44 26 L66 58 L78 42 L112 80 Z" fill="#7fc39a" stroke="#33606d" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M34 41 L44 26 L54 41 L45 46 Z" fill="#ffffff" stroke="#33606d" stroke-width="3" stroke-linejoin="round"/>
+          </svg>
+          <span class="kachel-text">
+            <span class="kachel-name">Ausflüge</span>
+            <span class="kachel-info" id="kachel-info-ausfluege"></span>
+          </span>
         </button>
 
       </div>
@@ -244,6 +257,49 @@
         <button type="button" id="verschieben-los" class="karte-knopf" onclick="verschiebeAufgabe()">Verschieben</button>
         <button type="button" id="verschieben-aufheben" class="karte-knopf-umriss" style="display:none;" onclick="verschiebungAufheben()"></button>
         <p id="verschieben-status" class="store-address"></p>
+      </div>
+    </div>
+
+    <!-- Ausflüge: Ideen sammeln und einplanen. Logik: ausfluege.js -->
+    <div id="tab-ausfluege" class="tab-panel" style="display:none;">
+      <div class="add-card">
+        <button type="button" class="add-toggle-card" onclick="oeffneAusflugIdee()">+ Idee hinzufügen</button>
+        <p id="ausfluege-status" class="store-address"></p>
+      </div>
+      <div id="ausfluege-liste"></div>
+    </div>
+
+    <div id="ausflug-karte" class="karte-ueberlagerung" style="display:none;">
+      <div class="karte karte-schwebend" role="dialog" aria-modal="true" aria-labelledby="ausflug-karte-titel">
+        <div class="karte-kopf">
+          <h3 id="ausflug-karte-titel"></h3>
+          <button type="button" class="karte-zu" onclick="schliesseAusflugKarte()" aria-label="Schließen">✕</button>
+        </div>
+        <div id="ausflug-form-idee">
+          <label class="feld-label" for="ausflug-name">Was?</label>
+          <input type="text" id="ausflug-name" placeholder="z.B. Palmengarten" autocomplete="off">
+          <label class="feld-label" for="ausflug-adresse">Adresse (optional)</label>
+          <input type="text" id="ausflug-adresse" placeholder="Straße, Ort" autocomplete="off">
+          <span class="feld-label" id="ausflug-wo-label">Wo?</span>
+          <div id="ausflug-wo" class="ausflug-pillen" role="group" aria-labelledby="ausflug-wo-label">
+            <button type="button" class="ausflug-pille" data-wert="draussen" onclick="waehleAusflugWo('draussen')">🌳 Draußen</button>
+            <button type="button" class="ausflug-pille" data-wert="drinnen" onclick="waehleAusflugWo('drinnen')">🏠 Drinnen</button>
+            <button type="button" class="ausflug-pille" data-wert="" onclick="waehleAusflugWo(null)">Egal</button>
+          </div>
+          <label class="feld-label" for="ausflug-notiz">Notiz oder Link (optional)</label>
+          <textarea id="ausflug-notiz" rows="3"></textarea>
+          <button type="button" class="karte-knopf" onclick="speichereAusflug()">Speichern</button>
+          <button type="button" id="ausflug-loeschen" class="karte-knopf-umriss" onclick="loescheAusflug()">🗑 Löschen</button>
+        </div>
+        <div id="ausflug-form-planen">
+          <p id="ausflug-planen-name" class="karte-unterzeile"></p>
+          <div id="ausflug-tage" class="ausflug-pillen"></div>
+          <label class="feld-label" for="ausflug-datum">Anderer Tag</label>
+          <input type="date" id="ausflug-datum" onchange="waehleAusflugDatum(this.value)">
+          <button type="button" id="ausflug-planen-los" class="karte-knopf" onclick="planeAusflug()">Einplanen</button>
+          <button type="button" id="ausflug-termin-weg" class="karte-knopf-umriss" onclick="setzeAusflugDatum(ausflugKarte.id, null)">Doch nicht, zurück zu den Ideen</button>
+        </div>
+        <p id="ausflug-karte-status" class="store-address"></p>
       </div>
     </div>
 
@@ -435,6 +491,7 @@
   <script src="js/aufgaben.js"></script>
   <script src="js/pflanzen.js"></script>
   <script src="js/essen.js"></script>
+  <script src="js/ausfluege.js"></script>
   <script src="js/start.js"></script>
   <script src="js/push.js"></script>
   <script src="js/skillet.js"></script>

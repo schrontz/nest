@@ -32,17 +32,17 @@
       }
     }
 
-    const TAB_IDS = ['liste', 'aufgaben', 'pflanzen', 'essen'];
+    const TAB_IDS = ['liste', 'aufgaben', 'pflanzen', 'essen', 'ausfluege'];
 
     const BEREICH_TITEL = {
-      liste: 'Einkaufen', aufgaben: 'Aufgaben', pflanzen: 'Pflanzen', essen: 'Essensplan'
+      liste: 'Einkaufen', aufgaben: 'Aufgaben', pflanzen: 'Pflanzen', essen: 'Essensplan', ausfluege: 'Ausflüge'
     };
 
     // Welche Einstellungs-Gruppe das Zahnrad aufklappt, je nachdem, von wo es
     // angetippt wurde. Der Essensplan hat keine eigenen Einstellungen und
     // landet deshalb wie der Start bei "Mein Konto".
     const EINSTELLUNGEN_JE_HERKUNFT = {
-      start: 'konto', liste: 'einkaufsliste', aufgaben: 'zimmer', pflanzen: 'zimmer', essen: null,
+      start: 'konto', liste: 'einkaufsliste', aufgaben: 'zimmer', pflanzen: 'zimmer', essen: null, ausfluege: null,
       artikel: 'einkaufsliste'
     };
 
@@ -66,6 +66,11 @@
       const warVerschieben = typeof verschiebenId !== 'undefined' && verschiebenId !== null
         && !(history.state && history.state.verschieben);
       if (warVerschieben) versuche('verschiebenAusblenden');
+      // Dasselbe für die Ausflugs-Karte (ausfluege.js), die auch über dem
+      // Startbildschirm schweben kann.
+      const warAusflug = typeof ausflugKarte !== 'undefined' && ausflugKarte !== null
+        && !(history.state && history.state.ausflug);
+      if (warAusflug) versuche('ausflugKarteAusblenden');
       document.getElementById('start-view').style.display = basis === 'start' ? 'flex' : 'none';
       document.getElementById('bereich-kopf').style.display = istBereich ? 'flex' : 'none';
       TAB_IDS.forEach(id => {
@@ -82,7 +87,7 @@
       // zuletzt offenen Pflanze.
       if (ansicht === 'pflanzen') versuche('zeigePflanzenUebersicht');
       // Karte auf- oder zumachen lässt den Bereich darunter, wo er war
-      if (!istKarte && !kamVonKarte && !warVerschieben) window.scrollTo(0, 0);
+      if (!istKarte && !kamVonKarte && !warVerschieben && !warAusflug) window.scrollTo(0, 0);
     }
 
 
@@ -183,6 +188,7 @@
       versuche('loadChores');
       versuche('loadPlants');
       versuche('loadMealPlan');
+      versuche('loadAusfluege');
       subscribeToAllChanges();
       // choreViewFilter ist ein let aus aufgaben.js -- typeof wirft auch dann
       // nicht, wenn die Datei fehlt.
@@ -205,7 +211,8 @@
 
       // Jedes Abo einzeln abgesichert: scheitert eines, stehen die übrigen.
       [subscribeToChanges, subscribeToChoreChanges, subscribeToPlantChanges,
-       subscribeToCareTaskChanges, subscribeToMealPlanChanges, subscribeToSettingsChanges]
+       subscribeToCareTaskChanges, subscribeToMealPlanChanges, subscribeToAusflugChanges,
+       subscribeToSettingsChanges]
         .forEach(abo => {
           try { abo(); } catch (e) { console.error(`Nest: ${abo.name}() fehlgeschlagen:`, e); }
         });
@@ -267,6 +274,10 @@
     function subscribeToMealPlanChanges() {
       subscribeTable('meal_plan_changes', 'meal_plan', 'loadMealPlan');
       subscribeTable('freezer_items_changes', 'freezer_items', 'loadFreezer');
+    }
+
+    function subscribeToAusflugChanges() {
+      subscribeTable('ausfluege_changes', 'ausfluege', 'loadAusfluege');
     }
 
     // Zimmer, Läden und Abteilungen ändern sich im Alltag fast nie -- beim

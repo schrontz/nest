@@ -1877,3 +1877,93 @@ body.karte-offen { overflow: hidden; }
 }
 
 #item-list-offen .umzug-chips button:hover { background: #f0f5f2; color: var(--color-text); }
+
+/* ---------- Ausflüge ---------- */
+.kachel-raster { grid-template-rows: 1fr 1fr auto; }
+.kachel-breit {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 0.7rem 1rem;
+}
+.kachel-breit svg { flex: none; width: 62px; margin: 0; }
+.kachel-text { display: block; flex: 1; min-width: 0; }
+.kachel-breit .kachel-name { display: block; }
+.kachel-breit .kachel-info { min-height: 1.35em; }
+.kachel-ausfluege { background: #fbe9e2; }
+.kachel-ausfluege:hover { background: #f7ddd2; }
+
+.start-ausflug {
+  margin: 0 0 0.9rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.start-ausflug small, .ausflug small { display: block; color: #5d6e75; font-size: 0.82rem; }
+.start-ausflug b { display: block; margin: 0.1rem 0; font-size: 1.08rem; color: var(--color-secondary-dark); overflow-wrap: anywhere; hyphens: auto; }
+.start-ausflug .ausflug-pillen { margin: 0.6rem 0 0; }
+
+.ausflug-pillen { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0 0.7rem; }
+.ausflug-pille {
+  padding: 0.45rem 0.75rem;
+  border: 1.5px solid #d3ddd8;
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ausflug-pille:hover { background: #f0f5f2; color: var(--color-text); }
+.ausflug-pille.aktiv, .ausflug-pille.aktiv:hover {
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: #ffffff;
+}
+
+#ausfluege-status:empty, #ausflug-karte-status:empty { display: none; }
+#ausfluege-liste h3 { color: var(--color-secondary-dark); }
+.ausflug {
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.ausflug-name, .ausflug-name:hover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.ausflug-notiz { margin: 0.25rem 0 0; font-size: 0.88rem; white-space: pre-line; overflow-wrap: anywhere; }
+.ausflug-notiz a { color: var(--color-secondary); font-weight: 600; }
+.ausflug-aktionen { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-top: 0.15rem; }
+.ausflug-aktion, .ausflug-aktion:hover {
+  padding: 0.4rem 0;
+  background: none;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ausflug-leer { margin: 0.3rem 0 0.6rem; font-size: 0.92rem; }
+.ausflug-waren, .ausflug-waren:hover {
+  display: block;
+  margin-top: 0.6rem;
+  padding: 0.5rem 0;
+  background: none;
+  color: var(--color-secondary-dark);
+}
+#ausflug-loeschen { border-color: #d9a59e; color: #b5473a; }

@@ -1,4 +1,4 @@
-// Startbildschirm: vier Kacheln mit dem, was gerade ansteht.
+// Startbildschirm: fünf Kacheln mit dem, was gerade ansteht.
 //
 // Liest nur Daten, die die Bereiche ohnehin geladen haben -- keine eigene
 // Abfrage an die Datenbank. Fehlt eine Bereichsdatei, bleibt deren Kachel
@@ -179,6 +179,13 @@
       el.style.display = 'flex';
     }
 
+    // Kachel und Wochenend-Vorschlag kommen fertig aus ausfluege.js
+    function startAusfluege() {
+      if (typeof kachelAusfluege !== 'function' || !startGeladen.has('loadAusfluege')) return;
+      kachelAusfluege();
+      vorschlagAusflug();
+    }
+
     function renderStart() {
       const datumEl = document.getElementById('start-datum');
       if (datumEl) {
@@ -186,7 +193,7 @@
       }
       // Jede Kachel einzeln abgesichert: ein Fehler in einer lässt die
       // anderen stehen.
-      [hinweisFroster, kachelEinkaufen, kachelAufgaben, kachelEssen, kachelPflanzen].forEach(kachel => {
+      [hinweisFroster, startAusfluege, kachelEinkaufen, kachelAufgaben, kachelEssen, kachelPflanzen].forEach(kachel => {
         try { kachel(); } catch (e) { console.error(`Nest: ${kachel.name}() fehlgeschlagen:`, e); }
       });
     }
@@ -217,12 +224,13 @@
     // Ebene liegen auf window, und ein Aufruf wie loadItems() in liste.js löst
     // zur Laufzeit über genau diese Eigenschaft auf -- er trifft also die
     // Hülle. (Im Test nachgeprüft, nicht nur angenommen.)
-    ['loadItems', 'loadChores', 'loadCareTasks', 'loadMealPlan', 'loadFreezer'].forEach(name => {
+    ['loadItems', 'loadChores', 'loadCareTasks', 'loadMealPlan', 'loadFreezer', 'loadAusfluege'].forEach(name => {
       const original = window[name];
       if (typeof original !== 'function') return;
       window[name] = async function (...args) {
         const ergebnis = await original.apply(this, args);
-        startGeladen.add(name);
+        // false = Laden fehlgeschlagen (loadAusfluege): dann nichts behaupten
+        if (ergebnis !== false) startGeladen.add(name);
         try { renderStart(); } catch (e) { console.error('Nest: renderStart() fehlgeschlagen:', e); }
         return ergebnis;
       };

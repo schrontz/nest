@@ -16,6 +16,8 @@ cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy
 - `skillet_einkauf_test.js` prüft die Übergabe aus Skillet als Kartenstapel: vorausgefüllt, „Laden für alle“, Überspringen, Erhöhen, „Restliche so übernehmen“, Zusammenfassung, Zurück/Vorwärts, Link vor der Anmeldung, alte Übergaben verfallen. Nutzt die Attrappe aus `essen_test.js`.
 - `karte_laden_test.js` prüft in der Artikel-Karte den Laden „wie eben“ nach „Speichern & nächster“ und die Abteilung als Pillen (Reihenfolge nach Laufweg des Ladens).
 - `verschieben_test.js` prüft das einmalige Verschieben von Aufgaben (Rhythmus bleibt), „Aufheben“, die Zurück-Taste und den Mülleimer.
+- `umzug_test.js` prüft „⇄ alle“ (Laden komplett verschieben, Rückgängig).
+- `ausfluege_test.js` prüft Ideen-Sammlung, Einplanen, Google-Kalender-Link und den Vorschlag auf dem Start (feste Daten im Januar 2027).
 - `laden_test.js` prüft „Ich bin gerade bei …“ und das Banner nach dem Abhaken.
 - `froster_portionen_test.js` prüft Portionen beim Einfrieren, die Bündelung und „+ Etwas einfrieren“.
 - `pflanzen_test.js` prüft Übersicht nach Zimmer, Kacheln, Tropfen, „💧 alle“ und die Detailansicht.
