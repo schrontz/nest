@@ -217,9 +217,9 @@ create table if not exists public.plant_care_tasks (
 
 -- Essensplan: je Tag Mittag und Abend. Ein Eintrag gehoert allen (fuer leer)
 -- oder einer Person -- so kann ein Platz einen gemeinsamen Eintrag haben oder
--- zwei persoenliche, wenn getrennt gegessen wird. Bewusst ohne Rezepte,
--- Portionen oder Vorrat: je weniger Pflege der Plan braucht, desto eher wird
--- er benutzt.
+-- zwei persoenliche, wenn getrennt gegessen wird. Bewusst ohne Portionen oder
+-- Vorrat: je weniger Pflege der Plan braucht, desto eher wird er benutzt.
+-- rezept_id verweist auf ein Skillet-Rezept, ist aber freiwillig.
 create table if not exists public.meal_plan (
   id uuid default gen_random_uuid() not null,
   household_id uuid not null,
@@ -230,6 +230,7 @@ create table if not exists public.meal_plan (
   mahlzeit text not null,
   fuer uuid,
   rest_von date,
+  rezept_id uuid,
   constraint meal_plan_pkey primary key (id),
   constraint meal_plan_household_id_fkey foreign key (household_id) references public.households(id) on delete cascade,
   constraint meal_plan_created_by_fkey foreign key (created_by) references auth.users(id) on delete set null,
@@ -253,6 +254,10 @@ comment on table public.meal_plan is
 comment on column public.meal_plan.rest_von is
   'Tag, an dem gekocht wurde. Eine Kopie mit Hinweis, keine Verknuepfung: '
   'aendert sich der Ursprung, bleibt der Rest, wie er ist.';
+comment on column public.meal_plan.rezept_id is
+  'Skillet-Rezept zum Gericht (sk_recipes.id). Bewusst ohne Fremdschluessel: '
+  'Skillet hat sein eigenes Schema. Zeigt die ID ins Leere oder auf ein Rezept '
+  'ausserhalb des Haushalts, zeigt Nest einfach keinen Rezept-Link.';
 
 -- Froster: was eingefroren ist und wofuer es eingeplant ist. Gegessen gilt
 -- es, sobald der eingeplante Tag vorbei ist -- kein Abhaken noetig.

@@ -11,6 +11,9 @@
 // Bewusst schlank: keine Portionen, kein Frühstück. Je weniger Pflege der
 // Plan braucht, desto eher wird er benutzt.
 //
+// Rezepte: Ein Eintrag kann über rezept_id auf ein Skillet-Rezept zeigen
+// (rezepte.js). Reste und Froster-Termine bekommen keins, da kocht niemand mehr.
+//
 // Froster: Eingefrorenes liegt in einer eigenen Tabelle (freezer_items).
 // "Einplanen" legt einen normalen Plan-Eintrag an und verknüpft ihn. Ist der
 // eingeplante Tag vorbei, gilt es als gegessen -- ohne Abhaken. Wird der
@@ -21,6 +24,7 @@
     let editingMealId = null;       // Eintrag, der gerade bearbeitet wird
     let neuerMealPlatz = null;      // { datum, mahlzeit, fuer } für einen neuen Eintrag
     let zutatenFuerMealId = null;   // Eintrag, dessen Zutaten gerade eingetragen werden
+    let gewaehltesRezeptId = null;  // Rezept aus dem angetippten Vorschlag
     let mealHinweis = '';           // kurze Rückmeldung über der Woche
 
     let freezerItems = [];          // Froster-Einträge, die nicht abgehakt sind
@@ -47,6 +51,10 @@
         return;
       }
 
+      // Nur nachladen, wenn der Plan ein Rezept nennt, das wir noch nicht kennen
+      if (typeof rezepte !== 'undefined' && data.some(e => e.rezept_id && !rezeptVon(e.rezept_id))) {
+        await versuche('ladeRezepte');
+      }
       mealPlan = data;
       mealPoolAlt = true;
       renderMealPlan();
@@ -75,6 +83,7 @@
       zutatenFuerMealId = null;
       einplanenFrosterId = null;
       frosterNeuOffen = false;
+      gewaehltesRezeptId = null;
     }
 
     // --- Anzeige -----------------------------------------------------------
@@ -178,6 +187,7 @@
         <button type="button" class="essen-eintrag${eintrag.rest_von ? ' ist-rest' : ''}" onclick="startEditMeal('${eintrag.id}')">
           ${person}<span class="essen-wort"><span>${escapeHtml(eintrag.text)}</span>${rest}</span>
         </button>
+        ${versuche('rezeptLink', eintrag) || ''}
       `;
     }
 
@@ -298,11 +308,14 @@
       if (!mealPoolAlt) return;
       if (mealPoolLaedt) return mealPoolLaedt;
       mealPoolLaedt = (async () => {
-        const { data, error } = await client
-          .from('meal_plan')
-          .select('text, datum')
-          .order('datum', { ascending: false })
-          .limit(2000);
+        const [{ data, error }] = await Promise.all([
+          client
+            .from('meal_plan')
+            .select('text, datum, rezept_id')
+            .order('datum', { ascending: false })
+            .limit(2000),
+          versuche('ladeRezepte')
+        ]);
         mealPoolLaedt = null;
         if (error) {
           console.error("Fehler beim Laden der Essens-Vorschläge:", error);
@@ -316,12 +329,19 @@
 
     // Je Gericht ein Vorschlag. Als Datum zählt das letzte bereits
     // vergangene ("zuletzt"); steht es nur in der Zukunft, das nächste
-    // geplante ("geplant").
+    // geplante ("geplant"). Skillet-Rezepte stehen mit in der Liste, auch wenn
+    // es sie noch nie gab; ein Rezept und ein Gericht gleichen Namens sind eins.
     function essenVorschlaegeFuer(eingabe) {
       const suche = eingabe.trim();
       if (suche.length < ESSEN_VORSCHLAG_AB_ZEICHEN) return [];
       const heute = datumStr(new Date());
       const gerichte = new Map();
+      (typeof rezepte !== 'undefined' ? rezepte : []).forEach(r => {
+        const text = (r.titel || '').trim();
+        const stelle = trefferStelle(text, suche);
+        if (stelle < 0 || gerichte.has(normKurz(text))) return;
+        gerichte.set(normKurz(text), { text, rezept: r, amAnfang: stelle === 0, zuletzt: null, geplant: null, reihenfolge: gerichte.size });
+      });
       mealPool.forEach(e => {
         const text = (e.text || '').trim();
         if (!text) return;
@@ -330,7 +350,7 @@
         if (!g) {
           const stelle = trefferStelle(text, suche);
           if (stelle < 0) return;
-          g = { text: text, amAnfang: stelle === 0, zuletzt: null, geplant: null, reihenfolge: gerichte.size };
+          g = { text: text, rezept: versuche('rezeptVon', e.rezept_id) || null, amAnfang: stelle === 0, zuletzt: null, geplant: null, reihenfolge: gerichte.size };
           gerichte.set(schluessel, g);
         }
         if (e.datum <= heute) { if (!g.zuletzt || e.datum > g.zuletzt) g.zuletzt = e.datum; }
@@ -340,11 +360,12 @@
       // der rohe Vergleich: wer "musli" tippt, soll "Müsli" angeboten bekommen.
       const treffer = [...gerichte.values()].filter(g => g.text !== suche);
       // Innerhalb von Anfang/Mitte: zuletzt Gegessenes zuerst, nur Geplantes
-      // (noch nie gegessen) dahinter.
+      // (noch nie gegessen) dahinter. Rezepte vor Gerichten ohne Rezept.
       treffer.sort((a, b) => {
         if (a.amAnfang !== b.amAnfang) return a.amAnfang ? -1 : 1;
+        if (!!a.rezept !== !!b.rezept) return a.rezept ? -1 : 1;
         if (!!a.zuletzt !== !!b.zuletzt) return a.zuletzt ? -1 : 1;
-        const da = a.zuletzt || a.geplant, db = b.zuletzt || b.geplant;
+        const da = a.zuletzt || a.geplant || '', db = b.zuletzt || b.geplant || '';
         if (da !== db) return a.zuletzt ? (da < db ? 1 : -1) : (da < db ? -1 : 1);
         return a.reihenfolge - b.reihenfolge;
       });
@@ -365,13 +386,16 @@
       aktiverEssenVorschlag = -1;
       if (!treffer.length) { versteckeEssenVorschlaege(id); return; }
       liste.innerHTML = treffer.map((g, i) => {
-        const wann = g.zuletzt ? 'zuletzt ' + kurzDatum(g.zuletzt) : 'geplant ' + kurzDatum(g.geplant);
+        const wann = [
+          g.rezept ? `Rezept von ${personName(g.rezept.user_id)}` : '',
+          g.zuletzt ? 'zuletzt ' + kurzDatum(g.zuletzt) : (g.geplant ? 'geplant ' + kurzDatum(g.geplant) : '')
+        ].filter(Boolean).join(' · ');
         return `
           <li data-index="${i}">
-            <button type="button" data-text="${escapeHtml(g.text)}"
-                    onmousedown="event.preventDefault()" onclick="waehleEssenVorschlag('${id}', this.dataset.text)">
-              ${escapeHtml(g.text)}
-              <small class="store-address">${wann}</small>
+            <button type="button" data-text="${escapeHtml(g.text)}" data-rezept="${g.rezept ? g.rezept.id : ''}"
+                    onmousedown="event.preventDefault()" onclick="waehleEssenVorschlag('${id}', this.dataset.text, this.dataset.rezept)">
+              ${g.rezept ? '📖 ' : ''}${escapeHtml(g.text)}
+              <small class="store-address">${escapeHtml(wann)}</small>
             </button>
           </li>`;
       }).join('');
@@ -409,10 +433,11 @@
       }
     }
 
-    function waehleEssenVorschlag(id, text) {
+    function waehleEssenVorschlag(id, text, rezeptId) {
       const feld = document.getElementById('meal-text-' + id);
       if (!feld) return;
       feld.value = text;
+      gewaehltesRezeptId = rezeptId || null;
       versteckeEssenVorschlaege(id);
       feld.focus();
     }
@@ -482,9 +507,15 @@
         return;
       }
 
+      // Reste und Aufgetautes behalten, was sie haben (meist kein Rezept)
+      const bisherRezept = eintrag ? eintrag.rezept_id || null : null;
+      const rezeptId = (eintrag && (text === eintrag.text && !gewaehltesRezeptId && bisherRezept || eintrag.rest_von || istAusFroster(id)))
+        ? bisherRezept
+        : (versuche('rezeptIdFuerText', text, gewaehltesRezeptId || bisherRezept) || null);
+
       let error;
       if (eintrag) {
-        ({ error } = await client.from('meal_plan').update({ text: text, fuer: fuer }).eq('id', id));
+        ({ error } = await client.from('meal_plan').update({ text: text, fuer: fuer, rezept_id: rezeptId }).eq('id', id));
       } else {
         const { data: { user } } = await client.auth.getUser();
         ({ error } = await client.from('meal_plan').insert({
@@ -493,6 +524,7 @@
           mahlzeit: mahlzeit,
           text: text,
           fuer: fuer,
+          rezept_id: rezeptId,
           created_by: user.id
         }));
       }
@@ -553,7 +585,7 @@
           .update({ meal_plan_id: null }).eq('meal_plan_id', belegt[0].id);
         if (fehlerLoesen) console.warn("Froster-Verknüpfung nicht gelöst:", fehlerLoesen);
         const { error } = await client.from('meal_plan')
-          .update({ text: text, rest_von: restVon || null }).eq('id', belegt[0].id);
+          .update({ text: text, rest_von: restVon || null, rezept_id: null }).eq('id', belegt[0].id);
         if (error) {
           console.error("Fehler beim Ersetzen:", error);
           if (statusEl) statusEl.textContent = "Fehler: " + error.message;

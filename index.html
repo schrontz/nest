@@ -276,6 +276,17 @@
       <div id="ausfluege-liste"></div>
     </div>
 
+    <div id="rezept-karte" class="karte-ueberlagerung" style="display:none;">
+      <div class="karte karte-schwebend" role="dialog" aria-modal="true" aria-labelledby="rezept-titel">
+        <div class="karte-kopf">
+          <h3 id="rezept-titel"></h3>
+          <button type="button" class="karte-zu" onclick="schliesseRezept()" aria-label="Schließen">✕</button>
+        </div>
+        <p id="rezept-unterzeile" class="karte-unterzeile"></p>
+        <div id="rezept-inhalt"></div>
+      </div>
+    </div>
+
     <div id="ausflug-karte" class="karte-ueberlagerung" style="display:none;">
       <div class="karte karte-schwebend" role="dialog" aria-modal="true" aria-labelledby="ausflug-karte-titel">
         <div class="karte-kopf">
@@ -498,6 +509,7 @@
   <script src="js/aufgaben.js"></script>
   <script src="js/pflanzen.js"></script>
   <script src="js/essen.js"></script>
+  <script src="js/rezepte.js"></script>
   <script src="js/ausfluege.js"></script>
   <script src="js/start.js"></script>
   <script src="js/push.js"></script>

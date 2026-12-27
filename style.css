@@ -1967,3 +1967,72 @@ body.karte-offen { overflow: hidden; }
   color: var(--color-secondary-dark);
 }
 #ausflug-loeschen { border-color: #d9a59e; color: #b5473a; }
+
+/* ---------- Skillet-Rezepte im Essensplan (rezepte.js) ---------- */
+#meal-plan-list .essen-rezept {
+  align-self: flex-start;
+  margin: -0.35rem 0 0;
+  padding: 0.1rem 0.5rem 0.3rem 0.3rem;
+  min-height: 1.8rem;
+  background: transparent;
+  font-family: inherit;
+  color: var(--color-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+#meal-plan-list .essen-rezept:hover { background: transparent; color: var(--color-secondary-dark); text-decoration: underline; }
+
+#rezept-titel { overflow-wrap: anywhere; hyphens: auto; }
+.rezept-kopfzeile { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0.35rem; }
+.rezept-kopfzeile h4 { margin: 0; font-size: 0.95rem; color: var(--color-secondary-dark); }
+.rezept-kopfzeile small { color: #5d6e75; }
+.rezept-portionen button {
+  width: 2.4rem;
+  min-height: 2.2rem;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: #f1f4f2;
+  color: #2f5d6b;
+  font-size: 1.15rem;
+}
+.rezept-portionen button:hover { background: #e3ebe6; color: #2f5d6b; }
+.rezept-portionen button:disabled { opacity: 0.4; }
+.rezept-portionen span { padding: 0 0.6rem; font-size: 0.85rem; white-space: nowrap; }
+
+#rezept-inhalt li {
+  display: block;
+  margin: 0;
+  padding: 0.18rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0.93rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#rezept-inhalt ul.rezept-zutaten li { display: grid; grid-template-columns: 5rem 1fr; gap: 0.5rem; }
+#rezept-inhalt ul.rezept-zutaten li.rezept-freitext { display: block; }
+#rezept-inhalt .rezept-zutaten li span:first-child { color: #5d6e75; }
+.rezept-zutaten { margin: 0; padding: 0; list-style: none; }
+.rezept-schritte { margin: 0; padding-left: 1.4rem; }
+#rezept-inhalt .rezept-schritte li { display: list-item; list-style: decimal; padding: 0.15rem 0 0.35rem 0.1rem; }
+.rezept-text { margin: 0; font-size: 0.93rem; line-height: 1.45; white-space: pre-line; }
+.rezept-knoepfe { display: flex; gap: 0.5rem; margin-top: 1rem; }
+.rezept-knoepfe:empty { display: none; }
+.rezept-knoepfe > * {
+  flex: 1;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.75rem 0.3rem;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.rezept-knoepfe a { background: #eef3f0; color: var(--color-secondary-dark); }
+.rezept-knoepfe a:hover { background: #dfeae4; }
+.rezept-zuhause { margin: 0.6rem 0 0; color: #5d6e75; font-size: 0.8rem; }

@@ -1,6 +1,6 @@
 # Nest: Übergabe
 
-Stand: 28.09.2026. Nur was eine neue Session braucht. Was als Nächstes dran ist, steht im Backlog, nicht hier.
+Stand: 27.12.2026. Nur was eine neue Session braucht. Was als Nächstes dran ist, steht im Backlog, nicht hier.
 
 - **Repo:** `schrontz/nest`, Branch `main`, live unter https://schrontz.github.io/nest/ (GitHub Pages, ca. 1 Minute nach dem Push)
 - **Supabase:** Projekt `qanbxxbbngctucjbzfeb` („Nest“, eu-west-1, kostenloser Tarif)
@@ -38,7 +38,7 @@ Ohne Token: Dateien mit Zielpfad ausliefern, Jan lädt über die Weboberfläche 
 
 ## Technik: das Wichtigste
 
-- Kein Build-Schritt. `index.html`, `style.css`, `sw.js` (nur Push). Klassische Skripte in `js/`, Reihenfolge: basis, bilder, auth, haushalt, liste, artikel, aufgaben, pflanzen, essen, ausfluege, start, push, skillet, app. Top-Level-`let`/`const` sind skriptübergreifend global: keine Namen doppelt vergeben.
+- Kein Build-Schritt. `index.html`, `style.css`, `sw.js` (nur Push). Klassische Skripte in `js/`, Reihenfolge: basis, bilder, auth, haushalt, liste, artikel, aufgaben, pflanzen, essen, rezepte, ausfluege, start, push, skillet, app. Top-Level-`let`/`const` sind skriptübergreifend global: keine Namen doppelt vergeben.
 - `versuche(name, …)` in `app.js`: eine fehlende Datei lässt nur ihren Teil ausfallen. Keine Abhängigkeiten zwischen Bereichsdateien (eigene Konstanten statt fremder).
 - `basis.js` hat `AUSBLENDEN_NACH_TAGEN` (7): Gekauftes und erledigte Aufgaben werden danach nur ausgeblendet, nie gelöscht, weil die Vorschläge beim Tippen von der Historie leben. `shopping_items.gekauft_am` setzt ein Trigger.
 - Aufgaben-Kachel zählt nur Überfälliges, Heutiges und was im Vorlauf liegt (`istInnerhalbVorlauf`); ohne Termin zählt nicht.
@@ -49,6 +49,7 @@ Ohne Token: Dateien mit Zielpfad ausliefern, Jan lädt über die Weboberfläche 
 - `li button` in `style.css` macht jeden Listen-Knopf grau: im Essensplan mit `#meal-plan-list …` überschreiben.
 - Datenbank: RLS über den Haushalt, pg_cron (Push 07:00 UTC), Edge Function `send-due-notifications` nur mit `verify_jwt: false` deployen.
 - **Essensplan:** `meal_plan` (datum, mahlzeit mittag/abend, fuer = Person oder null, rest_von), eindeutig über `UNIQUE NULLS NOT DISTINCT (household_id, datum, mahlzeit, fuer)`. Der Plan lädt nur die angezeigte Woche.
+- **Skillet-Rezepte im Essensplan** (`rezepte.js`, seit 27.12.): `meal_plan.rezept_id` (ohne Fremdschlüssel) zeigt auf `sk_recipes.id`. Nest liest nur über `sk_haushalt_rezepte()` (Liste) und `sk_haushalt_rezept(id)` (Details), beide SECURITY DEFINER, nur eigener Haushalt, definiert in `supabase/skillet.sql` im Skillet-Repo. Die Tabelle selbst bleibt privat, das Tagebuch auch. `rezeptIdFuerText` entscheidet beim Speichern, ob die Verknüpfung bleibt. Reste und Froster-Termine bekommen kein Rezept. Karte `#rezept-karte` mit Verlaufs-Eintrag `{rezept:true}`. „🍳 Kochmodus“ (nur eigene Rezepte) öffnet Skillet mit `?kochen=<id>`, die Portionen gehen dabei nicht mit. Die Einkaufs-Regeln (`rezeptEinkaufZeile`) sind eine Kopie aus Skillets `einkauf.js`: Änderungen an beiden Stellen machen.
 - **Froster:** `freezer_items` (name, eingefroren_am, aufgebraucht_am, meal_plan_id → meal_plan `on delete set null`, unique). Eingeplant = verknüpft; Tag vorbei = gegessen (nur im Client berechnet, `aufgebraucht_am` bleibt leer); Termin gelöscht = wieder im Froster. Jede Portion ist ein eigener Eintrag; die Liste bündelt nicht eingeplante Portionen gleichen Namens vom selben Tag (`frosterZeilen`), `einfrieren()` legt N Zeilen an. `planeEin()` in `essen.js` ist der gemeinsame Weg für Reste und Froster, vergibt die UUID selbst und löst beim Ersetzen die Froster-Verknüpfung.
 - **Artikel anlegen = schwebende Karte** (`artikel.js`, Ansicht `artikel` mit eigenem Verlaufs-Eintrag; schwebt über dem Bereich, aus dem sie kommt — `karteBasis()` —, Hintergrund unscharf, Seite darunter gesperrt; ✕ und Zurück-Taste schließen, Tipp auf den Hintergrund bewusst nicht): einzeln über „+ Artikel hinzufügen“ (Speichern / Speichern & nächster), zum Bearbeiten über einen Tipp auf den Namen eines offenen Artikels (Speichern / Abbrechen; das frühere Inline-Formular gibt es nicht mehr) oder als Stapel aus Skillet und dem Essensplan („Auf die Liste“), je Zutat eine vorausgefüllte Karte („wie zuletzt“), „Diesen Laden für alle weiteren“ überschreibt das „wie zuletzt“ der folgenden Karten, „Restliche so übernehmen“, Zusammenfassung. **Doppeltes**: offener Artikel mit gleicher Einheit → Menge erhöhen; ohne Menge → nichts tun; andere Einheit → zusätzlich eintragen. „Mehrere auf einmal“ gibt es nicht mehr; `zerlegeZeile` in `liste.js` bleibt für die Stapel. Wichtigkeit als Knöpfe, Wert in verstecktem `#item-priority`.
 - **Artikel-Karte, seit 30.10.:** Abteilung als Pillen (`renderAbteilungsPillen` in `artikel.js`, Wert weiter im versteckten `#item-department`, Reihenfolge über `getOrderedDepartmentIds` = Laufweg des gewählten Ladens). Nach „Speichern & nächster“ (`karte.schonGespeichert`) behält ein Vorschlag den gerade gewählten Laden („wie eben“); `waehleVorschlag` übergibt dafür den Laden von vorher an `karteNachVorschlag`.
@@ -72,9 +73,12 @@ Ohne Token: Dateien mit Zielpfad ausliefern, Jan lädt über die Weboberfläche 
 - Ältester offener Punkt: Push auf dem iPhone der Freundin. Jan bittet dafür um einen manuellen Test-Push (Edge Function `send-due-notifications` gezielt auslösen).
 - Reihenfolge laut Jan (26.12.): Ausflüge, dann Winter-Rhythmus, dann Kalender als reine Ansicht (sie nutzen gemeinsam Google Kalender, eigene Termine in Nest also nicht).
 - Als Nächstes laut Backlog: Winter-Rhythmus der Pflege (Rest von Block 3, muss bis März stehen), danach Block 4 (Design). Zum Start fragen, was beim Handy-Test aufgefallen ist.
+- 27.12., MotivApp liegt jetzt in der Supabase-Organisation von Nest (geprüft). Aufteilung: Nest-Konto = Nest, Skillet, MotivApp; stichwort-Konto = stichwort und Lutz' usbg. Das alte Skillet-Projekt bleibt ein paar Wochen pausiert als Sicherung.
+- 27.12., Skillet-Rezepte im Essensplan: Migration `rezepte_im_essensplan` live, Fingerprint in allen zwölf Kategorien gleich, Rechte live als Jan, Freundin und Fremder geprüft (zurückgerollt). Tests `rezepte_test.js` (48), in Skillet `design_test.js` Abschnitt 21. Nur im Browser geprüft.
 
 ## Lehren
 
+- Live-Rechtetests: Schreibbefehle in `execute_sql` lösen eine Rückfrage an Jan aus und laufen nach 120 s ab. Nur testen, wenn er da ist, und Ergebnisse per `raise exception` ausgeben, das macht zugleich alles rückgängig.
 - Lokale Commits überleben keinen Sandbox-Wechsel: Am 26.12. war der ungepushte Commit vom 12.11. weg. Offene Pushes nicht wochenlang liegen lassen.
 - Nichts als gelöst melden, was nur vermutet ist. Bei Bugs zuerst in die Server-Logs schauen.
 - Kosten- und Tarif-Aussagen vorher prüfen.

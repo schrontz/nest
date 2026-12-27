@@ -71,6 +71,10 @@
       const warAusflug = typeof ausflugKarte !== 'undefined' && ausflugKarte !== null
         && !(history.state && history.state.ausflug);
       if (warAusflug) versuche('ausflugKarteAusblenden');
+      // Und für die Rezept-Karte (rezepte.js)
+      const warRezept = typeof rezeptKarte !== 'undefined' && rezeptKarte !== null
+        && !(history.state && history.state.rezept);
+      if (warRezept) versuche('rezeptKarteAusblenden');
       document.getElementById('start-view').style.display = basis === 'start' ? 'flex' : 'none';
       document.getElementById('bereich-kopf').style.display = istBereich ? 'flex' : 'none';
       TAB_IDS.forEach(id => {
@@ -87,7 +91,7 @@
       // zuletzt offenen Pflanze.
       if (ansicht === 'pflanzen') versuche('zeigePflanzenUebersicht');
       // Karte auf- oder zumachen lässt den Bereich darunter, wo er war
-      if (!istKarte && !kamVonKarte && !warVerschieben && !warAusflug) window.scrollTo(0, 0);
+      if (!istKarte && !kamVonKarte && !warVerschieben && !warAusflug && !warRezept) window.scrollTo(0, 0);
     }
 
 
