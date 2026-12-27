@@ -68,8 +68,12 @@
         const { error } = await client.auth.signInWithPassword({ email, password });
         statusEl.textContent = error ? "Fehler: " + error.message : "";
       } else {
-        const { error } = await client.auth.signUp({ email, password });
-        statusEl.textContent = error ? "Fehler: " + error.message : "Konto erstellt!";
+        const { data, error } = await client.auth.signUp({ email, password });
+        // Ohne Session verlangt Supabase erst die Bestätigung per E-Mail
+        statusEl.textContent = error ? "Fehler: " + error.message
+          : (data && data.user && !data.session
+            ? "Konto erstellt! Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin, dann geht es weiter."
+            : "Konto erstellt!");
       }
     }
 
@@ -98,9 +102,11 @@
       } catch (fehler) {
         console.warn("Konnte household_id nicht laden:", fehler);
         // Die App läuft schon: einfach weiterlaufen lassen.
-        if (!(appGestartet && currentHouseholdId)) zeigeVerbindungsfehler();
+        if (!(appGestartet && currentHouseholdId) && !versuche('einrichtungLaeuft')) zeigeVerbindungsfehler();
         return;
       }
+      // Mitten in der Einrichtung bestimmt sie selbst, wie es weitergeht
+      if (versuche('einrichtungLaeuft')) return;
       currentHouseholdId = haushaltId;
       if (haushaltId) showApp(session);
       else showOnboarding();
@@ -126,6 +132,8 @@
     });
 
     function showLogin() {
+      versuche('einrichtungZuruecksetzen');
+      versuche('zeigeEinladungBeimLogin');
       document.getElementById('login-view').style.display = 'block';
       document.getElementById('onboarding-view').style.display = 'none';
       document.getElementById('app-view').style.display = 'none';

@@ -22,6 +22,7 @@ cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy
 - `unterwegs_test.js` prüft Restaurants neben den Ausflügen: Vorschlag im Wechsel, Doppelpack, Anzeige im Essensplan, „Wieder hin?“, Teilen und Einfügen aus Google Maps. Läuft über einen kleinen Webserver, dafür `no_proxy=127.0.0.1` setzen.
 - `maps_link_test.ts` prüft die Server-Funktion ohne Server: `node --experimental-strip-types claude/tests/maps_link_test.ts`.
 - `tags_test.js` prüft die Tags in Unterwegs: anlegen, filtern, „Worauf habt ihr Lust?“, Abwechslung beim Vorschlag.
+- `einrichtung_test.js` prüft den Weg vom neuen Konto in die App: ganz neu, per Einladungslink, Abbrüche, Startbildschirm-Hinweis. Braucht `no_proxy=127.0.0.1`.
 - `version_test.js` prüft, dass `index.html` alle Dateien mit der passenden Kennung einbindet (`claude/version.sh`).
 - `verbindung_test.js` prüft, dass bei Ladefehlern nie „Haushalt erstellen“ erscheint, und das Wiederholen bei 401.
 - `laden_test.js` prüft „Ich bin gerade bei …“ und das Banner nach dem Abhaken.

@@ -137,46 +137,54 @@
     // Funktion sie einzeln auf – beim Hinzufügen der Pflanzen wurde
     // showSettings() dabei übersehen, sodass der Pflanzenbereich unter den
     // Einstellungen sichtbar blieb.
-    async function createHousehold() {
-      const nameEl = document.getElementById('new-household-name');
-      const name = nameEl.value.trim();
-      const statusEl = document.getElementById('create-household-status');
-
-      if (!name) {
-        statusEl.textContent = "Bitte einen Namen eingeben.";
-        return;
-      }
-
-      const { data, error } = await client.rpc('create_household', { household_name: name });
-
-      if (error) {
-        statusEl.textContent = "Fehler: " + error.message;
-        return;
-      }
-
-      currentHouseholdId = data[0].id;
-      showApp(currentSession);
+    // Anlegen und Beitreten gehören zur Einrichtung (einrichtung.js), die auch
+    // den nächsten Schritt bestimmt.
+    function createHousehold() {
+      return einmalig(document.getElementById('create-household-knopf'), async diese => {
+        const name = document.getElementById('new-household-name').value.trim();
+        const statusEl = document.getElementById('create-household-status');
+        if (!name) {
+          statusEl.textContent = "Bitte einen Namen eingeben.";
+          return;
+        }
+        statusEl.textContent = '';
+        const { data, error } = await client.rpc('create_household', { household_name: name });
+        if (einrichtung !== diese) return;
+        if (error) {
+          statusEl.textContent = "Fehler: " + error.message;
+          return;
+        }
+        currentHouseholdId = data[0].id;
+        nachHaushaltAngelegt(name, data[0].join_code);
+      });
     }
 
-    async function joinHousehold() {
-      const codeEl = document.getElementById('join-code-input');
-      const code = codeEl.value.trim();
-      const statusEl = document.getElementById('join-household-status');
+    function joinHousehold() {
+      return einmalig(document.getElementById('join-household-knopf'), async diese => {
+        const code = document.getElementById('join-code-input').value.replace(/\s/g, '').toUpperCase();
+        const statusEl = document.getElementById('join-household-status');
+        if (!code) {
+          statusEl.textContent = "Bitte einen Code eingeben.";
+          return;
+        }
+        statusEl.textContent = '';
+        const { data, error } = await client.rpc('join_household_by_code', { code: code });
+        if (einrichtung !== diese) return;
+        if (error) {
+          statusEl.textContent = /Ungültiger Code/.test(error.message)
+            ? "Diesen Code gibt es nicht (mehr). Lass dir am besten einen neuen Link schicken."
+            : "Fehler: " + error.message;
+          return;
+        }
+        currentHouseholdId = data;
+        await nachBeitritt();
+      });
+    }
 
-      if (!code) {
-        statusEl.textContent = "Bitte einen Code eingeben.";
-        return;
-      }
-
-      const { data, error } = await client.rpc('join_household_by_code', { code: code });
-
-      if (error) {
-        statusEl.textContent = "Fehler: " + error.message;
-        return;
-      }
-
-      currentHouseholdId = data;
-      showApp(currentSession);
+    // Auch eine gemerkte Einladung ist damit abgelehnt
+    function codeAbbrechen() {
+      vergissEinladung();
+      zeigeSchritt(einrichtung.profil && einrichtung.profil.display_name ? 'haushalt' : 'name');
     }
 
     let currentHousehold = null;

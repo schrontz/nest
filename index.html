@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nest</title>
-  <link rel="stylesheet" href="style.css?v=e1ca0d9c">
+  <link rel="stylesheet" href="style.css?v=a39c2531">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,6 +17,7 @@
   <h1>Nest</h1>
 
   <div id="login-view">
+    <p id="login-einladung" style="display:none;"><b>Du bist eingeladen!</b> Leg dir kurz ein Konto an, dann bist du dabei.</p>
     <input type="email" id="email" placeholder="E-Mail">
     <input type="password" id="password" placeholder="Passwort">
     <button id="auth-submit-btn" onclick="submitAuth()">Login</button>
@@ -41,18 +42,76 @@
     <button type="button" id="verbindung-knopf" onclick="verbindungNochmal()">Nochmal versuchen</button>
   </div>
 
+  <!-- Einrichtung für neue Konten, Schritt für Schritt. Logik: einrichtung.js -->
   <div id="onboarding-view" style="display:none;">
-    <h2>Haushalt erstellen</h2>
-    <input type="text" id="new-household-name" placeholder="Name (z.B. Unsere WG)">
-    <button onclick="createHousehold()">Haushalt erstellen</button>
-    <p id="create-household-status"></p>
+    <div id="einrichtung-fortschritt" role="img"><i></i><i></i><i></i></div>
+    <div id="einrichtung-bild" aria-hidden="true"></div>
 
-    <h2>Oder: Haushalt beitreten</h2>
-    <input type="text" id="join-code-input" placeholder="Code eingeben">
-    <button onclick="joinHousehold()">Beitreten</button>
-    <p id="join-household-status"></p>
+    <div id="einrichtung-schritt-laden" style="display:none;"><p>Einen Moment …</p></div>
 
-    <button onclick="logout()">Logout</button>
+    <div id="einrichtung-schritt-name" style="display:none;">
+      <h2 id="einrichtung-name-titel">Schön, dass du da bist!</h2>
+      <p id="einrichtung-name-text">Wie sollen dich die anderen in eurem Haushalt sehen?</p>
+      <input type="text" id="einrichtung-name" placeholder="Dein Name" maxlength="60" autocomplete="given-name" aria-labelledby="einrichtung-name-text"
+             onkeydown="if (event.key === 'Enter') speichereEinrichtungName()">
+      <label class="einrichtung-foto">
+        <span class="einrichtung-kreis">📷<img id="einrichtung-foto-bild" style="display:none;" alt=""></span>
+        <span>Foto dazu?<small>Geht auch später</small></span>
+        <input type="file" id="einrichtung-foto" accept="image/*" onchange="zeigeEinrichtungFoto(this)">
+      </label>
+      <p id="einrichtung-name-status" class="einrichtung-status" role="status"></p>
+      <button type="button" id="einrichtung-name-weiter" class="einrichtung-haupt" onclick="speichereEinrichtungName()">Weiter</button>
+      <button type="button" id="einrichtung-name-code" class="einrichtung-neben" onclick="zeigeSchritt('code')">Ich habe einen Einladungscode</button>
+    </div>
+
+    <div id="einrichtung-schritt-haushalt" style="display:none;">
+      <h2>Wie heißt euer Zuhause?</h2>
+      <p>So heißt euer Haushalt in Nest. Ihr könnt den Namen später ändern.</p>
+      <input type="text" id="new-household-name" placeholder="z.B. Unsere WG" maxlength="60" autocomplete="off" aria-label="Name des Haushalts"
+             onkeydown="if (event.key === 'Enter') createHousehold()">
+      <p id="create-household-status" class="einrichtung-status" role="status"></p>
+      <button type="button" id="create-household-knopf" class="einrichtung-haupt" onclick="createHousehold()">Haushalt anlegen</button>
+      <button type="button" class="einrichtung-neben" onclick="zeigeSchritt('code')">Ich habe einen Einladungscode</button>
+    </div>
+
+    <div id="einrichtung-schritt-code" style="display:none;">
+      <h2>Dein Einladungscode</h2>
+      <p>Sechs Zeichen, zu finden in Nest unter Einstellungen → Haushalt.</p>
+      <input type="text" id="join-code-input" placeholder="z.B. K7M2XQ" maxlength="12" autocomplete="off" autocapitalize="characters" aria-label="Einladungscode"
+             onkeydown="if (event.key === 'Enter') joinHousehold()">
+      <p id="join-household-status" class="einrichtung-status" role="status"></p>
+      <button type="button" id="join-household-knopf" class="einrichtung-haupt" onclick="joinHousehold()">Beitreten</button>
+      <button type="button" class="einrichtung-neben" onclick="codeAbbrechen()">Lieber einen eigenen Haushalt anlegen</button>
+    </div>
+
+    <div id="einrichtung-schritt-einladen" style="display:none;">
+      <h2>Wer wohnt noch hier?</h2>
+      <p>Schick den Link an alle, die mitmachen sollen. Einen Code müssen sie dann nicht eintippen.</p>
+      <button type="button" class="einrichtung-haupt" onclick="verschickeEinladung(einrichtung.haushalt, einrichtung.code, 'einrichtung-einladen-status')">Einladung verschicken</button>
+      <p id="einrichtung-einladen-status" class="einrichtung-status" role="status"></p>
+      <div class="einrichtung-code">Oder Code vorlesen<b id="einrichtung-code"></b></div>
+      <button type="button" class="einrichtung-neben" onclick="letzterSchritt()">Weiter zu Nest</button>
+    </div>
+
+    <div id="einrichtung-schritt-handy" style="display:none;">
+      <h2>Leg Nest auf deinen Startbildschirm</h2>
+      <div id="einrichtung-iphone">
+        <p>Dann öffnet es sich wie eine App, und Erinnerungen kommen an. Das geht auf dem iPhone nur so:</p>
+        <ol>
+          <li>Tippe auf „Teilen“, manchmal steckt es hinter den drei Punkten.</li>
+          <li>Wähle „Zum Home-Bildschirm“.</li>
+          <li>Öffne Nest von dort und melde dich einmal neu an.</li>
+        </ol>
+        <button type="button" class="einrichtung-haupt" onclick="beendeEinrichtung()">Alles klar</button>
+      </div>
+      <div id="einrichtung-android">
+        <p>Dann öffnet es sich wie eine App, ohne Adresszeile.</p>
+        <button type="button" class="einrichtung-haupt" onclick="installiereNest()">Nest installieren</button>
+        <button type="button" class="einrichtung-neben" onclick="beendeEinrichtung()">Später</button>
+      </div>
+    </div>
+
+    <p id="einrichtung-abmelden"><span id="einrichtung-konto"></span> · <a href="#" onclick="logout(); return false;">Abmelden</a></p>
   </div>
 
   <div id="app-view" style="display:none;">
@@ -456,11 +515,13 @@
           </div>
 
           <h3>Einladen</h3>
-          <p class="settings-hint">Mit diesem Code kann jemand deinem Haushalt beitreten.</p>
+          <p class="settings-hint">Mit dem Link oder diesem Code kann jemand deinem Haushalt beitreten. Gib beides nur an Leute, die dazugehören sollen.</p>
           <p>
             Beitritts-Code: <strong id="household-join-code"></strong>
             <button onclick="regenerateJoinCode()">Neu generieren</button>
           </p>
+          <button onclick="if (currentHousehold) verschickeEinladung(currentHousehold.name, currentHousehold.join_code, 'einladung-status')">Einladung verschicken</button>
+          <p id="einladung-status" class="settings-hint" role="status"></p>
 
           <h3>Mitglieder</h3>
           <ul id="household-member-list"></ul>
@@ -512,21 +573,22 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Reihenfolge ist wichtig: basis.js legt den Supabase-Client an,
        app.js startet die App und muss deshalb zuletzt kommen. -->
-  <script src="js/basis.js?v=e1ca0d9c"></script>
-  <script src="js/bilder.js?v=e1ca0d9c"></script>
-  <script src="js/auth.js?v=e1ca0d9c"></script>
-  <script src="js/haushalt.js?v=e1ca0d9c"></script>
-  <script src="js/liste.js?v=e1ca0d9c"></script>
-  <script src="js/artikel.js?v=e1ca0d9c"></script>
-  <script src="js/aufgaben.js?v=e1ca0d9c"></script>
-  <script src="js/pflanzen.js?v=e1ca0d9c"></script>
-  <script src="js/essen.js?v=e1ca0d9c"></script>
-  <script src="js/rezepte.js?v=e1ca0d9c"></script>
-  <script src="js/ausfluege.js?v=e1ca0d9c"></script>
-  <script src="js/maps.js?v=e1ca0d9c"></script>
-  <script src="js/start.js?v=e1ca0d9c"></script>
-  <script src="js/push.js?v=e1ca0d9c"></script>
-  <script src="js/skillet.js?v=e1ca0d9c"></script>
-  <script src="js/app.js?v=e1ca0d9c"></script>
+  <script src="js/basis.js?v=a39c2531"></script>
+  <script src="js/bilder.js?v=a39c2531"></script>
+  <script src="js/auth.js?v=a39c2531"></script>
+  <script src="js/einrichtung.js?v=a39c2531"></script>
+  <script src="js/haushalt.js?v=a39c2531"></script>
+  <script src="js/liste.js?v=a39c2531"></script>
+  <script src="js/artikel.js?v=a39c2531"></script>
+  <script src="js/aufgaben.js?v=a39c2531"></script>
+  <script src="js/pflanzen.js?v=a39c2531"></script>
+  <script src="js/essen.js?v=a39c2531"></script>
+  <script src="js/rezepte.js?v=a39c2531"></script>
+  <script src="js/ausfluege.js?v=a39c2531"></script>
+  <script src="js/maps.js?v=a39c2531"></script>
+  <script src="js/start.js?v=a39c2531"></script>
+  <script src="js/push.js?v=a39c2531"></script>
+  <script src="js/skillet.js?v=a39c2531"></script>
+  <script src="js/app.js?v=a39c2531"></script>
 </body>
 </html>

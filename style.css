@@ -2071,3 +2071,56 @@ body.karte-offen { overflow: hidden; }
   font-weight: 600;
   text-align: left;
 }
+
+/* ---------- Einrichtung für neue Konten (einrichtung.js) ---------- */
+body.einrichtung-offen > h1 { display: none; }
+#onboarding-view { max-width: 26rem; margin: 0 auto; }
+#onboarding-view h2 { margin: 1rem 0 0.4rem; padding: 0; border: 0; font-size: 1.45rem; color: var(--color-secondary-dark); overflow-wrap: anywhere; }
+#onboarding-view p { margin: 0 0 1rem; color: #4f6068; line-height: 1.45; }
+#onboarding-view input[type="text"] { width: 100%; box-sizing: border-box; font-size: 1rem; }
+#einrichtung-fortschritt { display: flex; gap: 0.4rem; }
+#einrichtung-fortschritt i { flex: 1; height: 5px; border-radius: 9px; background: #d5e5dc; }
+#einrichtung-fortschritt i.aktiv { background: var(--color-secondary); }
+#einrichtung-bild { width: 110px; margin: 1.2rem auto 0; }
+#einrichtung-bild svg { display: block; width: 100%; height: auto; margin: 0; }
+#onboarding-view .einrichtung-haupt {
+  display: block;
+  width: 100%;
+  margin: 0.8rem 0 0;
+  padding: 0.85rem;
+  border-radius: 12px;
+  background: var(--color-secondary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+#onboarding-view .einrichtung-haupt:hover { background: var(--color-secondary-dark); }
+#onboarding-view .einrichtung-haupt:disabled { opacity: 0.6; }
+#onboarding-view .einrichtung-neben, #onboarding-view .einrichtung-neben:hover {
+  display: block;
+  width: 100%;
+  margin: 0.4rem 0 0;
+  padding: 0.75rem 0;
+  background: none;
+  color: var(--color-secondary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.einrichtung-foto { display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem 0 0; color: #4f6068; font-size: 0.92rem; cursor: pointer; }
+.einrichtung-foto small { display: block; color: #5d6e75; }
+.einrichtung-foto input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.einrichtung-foto:focus-within .einrichtung-kreis { outline: 2px solid var(--color-secondary); outline-offset: 2px; }
+.einrichtung-kreis { position: relative; flex: none; display: grid; place-items: center; width: 54px; height: 54px; border: 2px dashed #a9c6b8; border-radius: 50%; font-size: 1.3rem; overflow: hidden; }
+.einrichtung-kreis img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; object-fit: cover; }
+#onboarding-view .einrichtung-status { margin: 0.7rem 0 0; color: #a04b2c; font-size: 0.9rem; overflow-wrap: anywhere; }
+#onboarding-view .einrichtung-status:empty { display: none; }
+#onboarding-view #einrichtung-einladen-status { color: #4f6068; }
+.einrichtung-code { margin: 0.9rem 0 0; padding: 0.8rem; border-radius: 12px; background: var(--color-surface); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); color: #5d6e75; font-size: 0.86rem; text-align: center; }
+.einrichtung-code b { display: block; color: var(--color-secondary-dark); font-size: 1.35rem; letter-spacing: 0.18em; }
+#onboarding-view ol { margin: 0; padding-left: 1.3rem; color: #4f6068; line-height: 1.5; }
+#onboarding-view ol li { display: list-item; margin: 0; padding: 0.2rem 0; border: 0; background: none; box-shadow: none; }
+#onboarding-view #einrichtung-abmelden { margin: 1.4rem 0 0; font-size: 0.8rem; text-align: center; overflow-wrap: anywhere; }
+#login-einladung { padding: 0.8rem 0.9rem; border-radius: 12px; background: #e6f1ea; color: var(--color-secondary-dark); line-height: 1.45; }
+#login-einladung b { display: block; }

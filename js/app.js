@@ -186,6 +186,7 @@
       // und Zimmer-Bezeichnungen schon beim ersten Rendern von Einkaufsliste,
       // Aufgaben und Pflanzen verfügbar sind.
       await versuche('loadHouseholdMembers');
+      versuche('pruefeEigenenNamen');
       await versuche('loadRooms');
       versuche('loadStores');
       versuche('loadDepartments');
@@ -202,6 +203,7 @@
       versuche('uebernimmSkilletEinkauf');
       // Ein Ort, der aus Google Maps geteilt wurde, als neue Idee öffnen
       versuche('uebernimmGeteiltes');
+      versuche('pruefeOffeneEinladung');
     }
 
     // showApp() läuft bei jedem Auth-Event erneut (auch beim stündlichen
@@ -231,6 +233,7 @@
       document.getElementById('recovery-view').style.display = 'none';
       document.getElementById('verbindung-view').style.display = 'none';
       document.getElementById('onboarding-view').style.display = 'block';
+      versuche('starteEinrichtung');
     }
 
     // Realtime ist ausschliesslich fuer Aenderungen des ANDEREN Geraets da.
