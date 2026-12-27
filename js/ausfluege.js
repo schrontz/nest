@@ -320,6 +320,9 @@
     }
 
     async function speichereAusflug() {
+      versuche('mapsFeldAufraeumen');
+      // Liest maps.js gerade noch einen Link, kurz abwarten
+      if (ausflugKarte && ausflugKarte.laedt) { await ausflugKarte.laedt; if (!ausflugKarte) return; }
       const name = document.getElementById('ausflug-name').value.trim();
       if (!name) { ausflugKarteFehler('Bitte einen Namen eintragen.'); return; }
       const felder = {

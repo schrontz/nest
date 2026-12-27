@@ -5,6 +5,10 @@
 // deshalb macht das der Server. Gelesen wird nur die Adresse der Weiterleitung,
 // nie die Seite von Google Maps selbst.
 //
+// Die Google-Suche teilt andere Links (share.google/…, g.co/kgs/…). Sie enden
+// bei einer Suche nach dem Namen, eine Adresse steht nicht darin, oder bei einer
+// fremden Webseite. Die wird nur zurückgegeben, nie aufgerufen.
+//
 // Nur mit verify_jwt: false deployen: Die Anmeldung prüft die Funktion selbst.
 
 const corsHeaders = {
@@ -12,8 +16,11 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
 };
 
-const KURZLINK = /^(maps\.app\.goo\.gl|goo\.gl)$/;
+const KURZLINK = /^(maps\.app\.goo\.gl|goo\.gl|share\.google|g\.co)$/;
 const GOOGLE = /^((www|maps|consent)\.)?google\.(com|de|at|ch)$/;
+
+// Zwischenstation von share.google, auch ihr darf der Server folgen
+const istKurzlink = (u: URL) => KURZLINK.test(u.hostname) || (GOOGLE.test(u.hostname) && u.pathname === "/share.google");
 
 function alsUrl(text: string, basis?: string): URL | null {
   try {
@@ -41,12 +48,18 @@ export function zerlegeOrt(text: string): { name: string; adresse: string } {
 }
 
 export function ortAusUrl(u: URL): { name: string; adresse: string } | null {
+  // Suchergebnis: nur ein Name, nicht zerlegen
+  if (u.pathname === "/search") {
+    const name = (u.searchParams.get("q") || "").trim();
+    return name ? { name, adresse: "" } : null;
+  }
   const weiter = u.searchParams.get("continue");          // Googles Cookie-Zwischenseite
   if (u.hostname.startsWith("consent.") && weiter) {
     const ziel = alsUrl(weiter);
     return ziel && GOOGLE.test(ziel.hostname) && !ziel.hostname.startsWith("consent.") ? ortAusUrl(ziel) : null;
   }
   const treffer = u.pathname.match(/^\/maps\/(?:place|search)\/([^/]+)/);
+  if (!treffer && !u.pathname.startsWith("/maps")) return null;
   const text = treffer ? dekodiert(treffer[1]) : (u.searchParams.get("q") || u.searchParams.get("query") || "").trim();
   if (!text) return null;
   const ort = zerlegeOrt(text);
@@ -71,16 +84,17 @@ Deno.serve(async (req: Request) => {
     if (!(await angemeldet(req))) return antwort({ error: "Bitte neu anmelden" }, 401);
     const { url } = await req.json().catch(() => ({}));
     let u = typeof url === "string" ? alsUrl(url) : null;
-    if (!u || !(KURZLINK.test(u.hostname) || GOOGLE.test(u.hostname))) return antwort({ error: "Das ist kein Google-Maps-Link" }, 400);
+    if (!u || !(istKurzlink(u) || GOOGLE.test(u.hostname))) return antwort({ error: "Das ist kein Google-Maps-Link" }, 400);
 
-    // Höchstens drei Weiterleitungen, und nur solange es ein Kurzlink ist.
+    // Höchstens drei Weiterleitungen, und nur solange es ein Google-Kurzlink ist.
     // Zu anderen Adressen fragt der Server nie etwas an.
-    for (let i = 0; i < 3 && u && KURZLINK.test(u.hostname); i++) {
+    for (let i = 0; i < 3 && u && istKurzlink(u); i++) {
       const res = await fetch(u.href, { redirect: "manual" });
       await res.body?.cancel();
       const ziel = res.headers.get("Location");
       u = ziel ? alsUrl(ziel, u.href) : null;
     }
+    if (u && !istKurzlink(u) && !GOOGLE.test(u.hostname)) return antwort({ link: u.href });
     const ort = u && GOOGLE.test(u.hostname) ? ortAusUrl(u) : null;
     return ort ? antwort(ort) : antwort({ error: "In dem Link steckt kein Ort" }, 422);
   } catch (err) {

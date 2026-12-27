@@ -21,6 +21,7 @@ cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy
 - `rezepte_test.js` prüft Skillet-Rezepte im Essensplan: Vorschläge, Verknüpfung beim Speichern, Rezept-Karte, Portionen, „Auf die Liste“.
 - `unterwegs_test.js` prüft Restaurants neben den Ausflügen: Vorschlag im Wechsel, Doppelpack, Anzeige im Essensplan, „Wieder hin?“, Teilen und Einfügen aus Google Maps. Läuft über einen kleinen Webserver, dafür `no_proxy=127.0.0.1` setzen.
 - `maps_link_test.ts` prüft die Server-Funktion ohne Server: `node --experimental-strip-types claude/tests/maps_link_test.ts`.
+- `version_test.js` prüft, dass `index.html` alle Dateien mit der passenden Kennung einbindet (`claude/version.sh`).
 - `verbindung_test.js` prüft, dass bei Ladefehlern nie „Haushalt erstellen“ erscheint, und das Wiederholen bei 401.
 - `laden_test.js` prüft „Ich bin gerade bei …“ und das Banner nach dem Abhaken.
 - `froster_portionen_test.js` prüft Portionen beim Einfrieren, die Bündelung und „+ Etwas einfrieren“.

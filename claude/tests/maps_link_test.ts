@@ -13,6 +13,13 @@ const ziele: Record<string, string> = {
   'https://maps.app.goo.gl/suche': 'https://www.google.com/maps?q=Da+Mario,+Musterstr.+3,+60311+Frankfurt+am+Main,+Deutschland&ftid=0x0',
   'https://maps.app.goo.gl/boese': 'https://169.254.169.254/latest/meta-data',
   'https://maps.app.goo.gl/kreis': 'https://maps.app.goo.gl/kreis',
+  // Weg von share.google: github.com/brenoandreati/sistema-placas/pull/3 (Okt. 2026)
+  'https://share.google/lokal': 'https://www.google.com/share.google?q=lokal',
+  'https://www.google.com/share.google?q=lokal': 'https://www.google.com/search?kgmid=/g/11abc&q=XiaoLongKan+Hotpot,+Frankfurt',
+  'https://share.google/seite': 'https://www.google.com/share.google?q=seite',
+  'https://www.google.com/share.google?q=seite': 'https://www.xiaolongkan.de/frankfurt',
+  'https://share.google/kaputt': 'https://www.google.com/share.google?q=kaputt',
+  'https://g.co/kgs/abc': 'https://www.google.com/search?q=Da+Mario',
   'https://maps.app.goo.gl/liste': 'https://www.google.com/maps/@50.1,8.6,15z',
 };
 (globalThis as any).fetch = async (url: string, init: any = {}) => {
@@ -33,7 +40,11 @@ check('Museum (echter Link, ohne Straße)', await ruf({ url: 'https://maps.app.g
 check('Googles Cookie-Zwischenseite', (await ruf({ url: 'https://maps.app.goo.gl/zustimmung' }))[1], { name: 'Zoo Frankfurt', adresse: 'Bernhard-Grzimek-Allee 1, 60316 Frankfurt am Main' });
 check('Form mit ?q=, ohne Land', (await ruf({ url: 'https://maps.app.goo.gl/suche' }))[1], { name: 'Da Mario', adresse: 'Musterstr. 3, 60311 Frankfurt am Main' });
 check('Langer Link braucht keine Anfrage', [await ruf({ url: 'https://www.google.de/maps/place/Palmengarten,+Siesmayerstra%C3%9Fe+61,+60323+Frankfurt/@50,8,17z' }), aufrufe.length], [[200, { name: 'Palmengarten', adresse: 'Siesmayerstraße 61, 60323 Frankfurt' }], 1]);
-check('Weiterleitung woandershin: abgelehnt und nicht verfolgt', [(await ruf({ url: 'https://maps.app.goo.gl/boese' }))[0], aufrufe.some(a => a.includes('169.254'))], [422, false]);
+check('Weiterleitung woandershin: nur zurückgegeben, nie aufgerufen', [await ruf({ url: 'https://maps.app.goo.gl/boese' }), aufrufe.some(a => a.includes('169.254'))], [[200, { link: 'https://169.254.169.254/latest/meta-data' }], false]);
+check('share.google aus der Google-Suche: Name ohne Adresse', await ruf({ url: 'https://share.google/lokal' }), [200, { name: 'XiaoLongKan Hotpot, Frankfurt', adresse: '' }]);
+check('share.google auf eine Webseite: Link zurück, Seite nicht geladen', [await ruf({ url: 'https://share.google/seite' }), aufrufe.some(a => a.includes('xiaolongkan'))], [[200, { link: 'https://www.xiaolongkan.de/frankfurt' }], false]);
+check('share.google ins Leere: Kürzel wird nicht zum Namen', (await ruf({ url: 'https://share.google/kaputt' }))[0], 422);
+check('Ältere Form g.co/kgs', (await ruf({ url: 'https://g.co/kgs/abc' }))[1], { name: 'Da Mario', adresse: '' });
 check('Endlosschleife hört auf', [(await ruf({ url: 'https://maps.app.goo.gl/kreis' }))[0], aufrufe.length], [422, 4]);
 check('Nur Kartenausschnitt: kein Ort', (await ruf({ url: 'https://maps.app.goo.gl/liste' }))[0], 422);
 for (const u of ['http://maps.app.goo.gl/x', 'https://evil.de/maps.app.goo.gl', 'https://maps.app.goo.gl.evil.de/x', 'https://google.com.evil.de/maps', 'quatsch', '', null])
