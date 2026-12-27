@@ -101,9 +101,10 @@ function check(label, actual, expected) {
   console.log('\n=== Bereich ===');
   p = await seite(VOLL);
   await p.click('#kachel-ausfluege'); await w(p);
-  check('Titel', await p.textContent('#bereich-titel'), 'Ausflüge');
+  check('Titel', await p.textContent('#bereich-titel'), 'Unterwegs');
   check('Nur Ideen, Vergangenes eingeklappt', await namen(p), ['#Ideen', ...await p.evaluate(() => ausflugIdeen().map(x => x.name))]);
   check('Kein Überlauf (Bereich, langes Wort)', await ueberlauf(p), false);
+  await klick(p, '#ausfluege-liste .ausflug-pille', 'Ausflüge');
   await klick(p, '#ausfluege-liste .ausflug-pille', 'Drinnen');
   check('Filter drinnen', (await namen(p)).slice(1), ['Senckenberg-Naturkundemuseumsausstellung']);
   check('Notiz: Link klickbar, HTML entschärft', await p.$eval('.ausflug[data-id=b] .ausflug-notiz', e => [e.querySelector('a').href, e.querySelectorAll('b').length]), ['https://www.senckenberg.de/museum?x=1&y=2', 0]);

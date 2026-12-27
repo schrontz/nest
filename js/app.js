@@ -35,7 +35,7 @@
     const TAB_IDS = ['liste', 'aufgaben', 'pflanzen', 'essen', 'ausfluege'];
 
     const BEREICH_TITEL = {
-      liste: 'Einkaufen', aufgaben: 'Aufgaben', pflanzen: 'Pflanzen', essen: 'Essensplan', ausfluege: 'Ausflüge'
+      liste: 'Einkaufen', aufgaben: 'Aufgaben', pflanzen: 'Pflanzen', essen: 'Essensplan', ausfluege: 'Unterwegs'
     };
 
     // Welche Einstellungs-Gruppe das Zahnrad aufklappt, je nachdem, von wo es
@@ -200,6 +200,8 @@
       if (typeof choreViewFilter !== 'undefined') versuche('setChoreView', choreViewFilter);
       // Zutaten, die Skillet per Link mitgeschickt hat, als Karten öffnen
       versuche('uebernimmSkilletEinkauf');
+      // Ein Ort, der aus Google Maps geteilt wurde, als neue Idee öffnen
+      versuche('uebernimmGeteiltes');
     }
 
     // showApp() läuft bei jedem Auth-Event erneut (auch beim stündlichen

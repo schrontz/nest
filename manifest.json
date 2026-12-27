@@ -6,6 +6,15 @@
   "display": "standalone",
   "background_color": "#f4faf6",
   "theme_color": "#abdeba",
+  "share_target": {
+    "action": "index.html",
+    "method": "GET",
+    "params": {
+      "title": "geteilt_titel",
+      "text": "geteilt_text",
+      "url": "geteilt_url"
+    }
+  },
   "icons": [
     {
       "src": "icon-192.png",

@@ -1,7 +1,7 @@
 # Supabase-Teil von Nest
 
 Was hier liegt, ist der Server-Teil der App: das Datenbankschema und die
-Edge Function. Beides lebt eigentlich in Supabase; hier steht es, damit man
+Edge Functions. Beides lebt eigentlich in Supabase; hier steht es, damit man
 nachlesen kann, was es gibt, und damit es sich im Notfall wieder aufbauen
 lässt.
 
@@ -9,6 +9,7 @@ lässt.
 supabase/
   schema.sql                                  vollständiger Stand der Datenbank
   functions/send-due-notifications/index.ts   tägliche Push-Erinnerung
+  functions/maps-link/index.ts                Name und Adresse aus einem Google-Maps-Link
 ```
 
 ## schema.sql

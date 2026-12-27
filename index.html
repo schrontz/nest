@@ -138,7 +138,7 @@
             <path d="M34 41 L44 26 L54 41 L45 46 Z" fill="#ffffff" stroke="#33606d" stroke-width="3" stroke-linejoin="round"/>
           </svg>
           <span class="kachel-text">
-            <span class="kachel-name">Ausflüge</span>
+            <span class="kachel-name">Unterwegs</span>
             <span class="kachel-info" id="kachel-info-ausfluege"></span>
           </span>
         </button>
@@ -267,7 +267,7 @@
       </div>
     </div>
 
-    <!-- Ausflüge: Ideen sammeln und einplanen. Logik: ausfluege.js -->
+    <!-- Unterwegs: Ausflüge und Restaurants sammeln und einplanen. Logik: ausfluege.js, maps.js -->
     <div id="tab-ausfluege" class="tab-panel" style="display:none;">
       <div class="add-card">
         <button type="button" class="add-toggle-card" onclick="oeffneAusflugIdee()">+ Idee hinzufügen</button>
@@ -294,15 +294,25 @@
           <button type="button" class="karte-zu" onclick="schliesseAusflugKarte()" aria-label="Schließen">✕</button>
         </div>
         <div id="ausflug-form-idee">
-          <label class="feld-label" for="ausflug-name">Was?</label>
+          <button type="button" id="ausflug-maps-knopf" class="karte-knopf-umriss" onclick="ausMapsEinfuegen()">📋 Aus Google Maps einfügen</button>
+          <input type="text" id="ausflug-maps-feld" style="display:none;" placeholder="Link hier einfügen" autocomplete="off" aria-label="Link aus Google Maps" oninput="mapsFeldGeaendert(this)">
+          <p id="ausflug-maps-status" class="store-address" aria-live="polite"></p>
+          <span class="feld-label" id="ausflug-art-label">Was ist es?</span>
+          <div id="ausflug-art" class="ausflug-pillen" role="group" aria-labelledby="ausflug-art-label">
+            <button type="button" class="ausflug-pille" data-wert="ausflug" onclick="waehleAusflugArt('ausflug', true)">🌳 Ausflug</button>
+            <button type="button" class="ausflug-pille" data-wert="restaurant" onclick="waehleAusflugArt('restaurant', true)">🍽️ Restaurant</button>
+          </div>
+          <label class="feld-label" for="ausflug-name">Name</label>
           <input type="text" id="ausflug-name" placeholder="z.B. Palmengarten" autocomplete="off">
           <label class="feld-label" for="ausflug-adresse">Adresse (optional)</label>
           <input type="text" id="ausflug-adresse" placeholder="Straße, Ort" autocomplete="off">
+          <div id="ausflug-wo-block">
           <span class="feld-label" id="ausflug-wo-label">Wo?</span>
           <div id="ausflug-wo" class="ausflug-pillen" role="group" aria-labelledby="ausflug-wo-label">
             <button type="button" class="ausflug-pille" data-wert="draussen" onclick="waehleAusflugWo('draussen')">🌳 Draußen</button>
             <button type="button" class="ausflug-pille" data-wert="drinnen" onclick="waehleAusflugWo('drinnen')">🏠 Drinnen</button>
             <button type="button" class="ausflug-pille" data-wert="" onclick="waehleAusflugWo(null)">Egal</button>
+          </div>
           </div>
           <label class="feld-label" for="ausflug-notiz">Notiz oder Link (optional)</label>
           <textarea id="ausflug-notiz" rows="3"></textarea>
@@ -511,6 +521,7 @@
   <script src="js/essen.js"></script>
   <script src="js/rezepte.js"></script>
   <script src="js/ausfluege.js"></script>
+  <script src="js/maps.js"></script>
   <script src="js/start.js"></script>
   <script src="js/push.js"></script>
   <script src="js/skillet.js"></script>

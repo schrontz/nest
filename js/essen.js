@@ -11,6 +11,9 @@
 // Bewusst schlank: keine Portionen, kein Frühstück. Je weniger Pflege der
 // Plan braucht, desto eher wird er benutzt.
 //
+// Restaurants: Geplante Restaurants aus "Unterwegs" (ausfluege.js) stehen am
+// Abend mit im Plan. Sie werden nur angezeigt, es gibt keine Zeile dafür.
+//
 // Rezepte: Ein Eintrag kann über rezept_id auf ein Skillet-Rezept zeigen
 // (rezepte.js). Reste und Froster-Termine bekommen keins, da kocht niemand mehr.
 //
@@ -86,6 +89,10 @@
       gewaehltesRezeptId = null;
     }
 
+    function mealFormularOffen() {
+      return !!(editingMealId || neuerMealPlatz || zutatenFuerMealId || einplanenFrosterId || frosterNeuOffen);
+    }
+
     // --- Anzeige -----------------------------------------------------------
 
     function eigeneUserId() {
@@ -145,12 +152,13 @@
         const neuHier = neuerMealPlatz
           && neuerMealPlatz.datum === tag.datum && neuerMealPlatz.mahlzeit === mahlzeit;
 
-        const inhalt = hier.map(renderMealEintrag).join('')
+        const lokale = mahlzeit === 'abend' ? versuche('restaurantsAm', tag.datum) || [] : [];
+        const inhalt = lokale.map(a => renderRestaurant(a, heute)).join('') + hier.map(renderMealEintrag).join('')
           + (neuHier ? renderMealFormular(null) : '');
 
         // "+" für einen weiteren Eintrag, z.B. wenn ihr an dem Abend getrennt
         // esst. Bei leerem Platz genügt das Antippen des Strichs.
-        const plus = (hier.length && !neuHier)
+        const plus = ((hier.length || lokale.length) && !neuHier)
           ? `<button type="button" class="essen-plus" onclick="startNeuerMeal('${tag.datum}', '${mahlzeit}')" aria-label="Weiterer Eintrag">+</button>`
           : '';
 
@@ -170,6 +178,16 @@
           <div class="essen-tag-kopf">${tag.name}, ${tag.kurz}${istHeute ? ' <small>· heute</small>' : ''}</div>
           ${plaetze}
         </li>
+      `;
+    }
+
+    // Kommend: Tipp öffnet den Termin zum Verschieben. Vorbei: die Idee selbst.
+    function renderRestaurant(a, heute) {
+      const ziel = a.datum >= heute ? 'oeffneAusflugPlanen' : 'oeffneAusflugIdee';
+      return `
+        <button type="button" class="essen-eintrag" onclick="${ziel}('${a.id}')">
+          <span class="essen-wort"><span>🍽️ ${escapeHtml(a.name)}</span><small class="essen-rest">Essen gehen</small></span>
+        </button>
       `;
     }
 

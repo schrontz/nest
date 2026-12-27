@@ -104,11 +104,12 @@
 
       // Jeder sieht das Seine: gemeinsame Einträge und die eigenen, nicht die
       // der anderen Person. Gibt es in einem Platz beides, zählt der eigene
-      // -- der ist genauer.
+      // -- der ist genauer. Ein geplantes Restaurant geht vor Gemeinsamem.
       const fuerMich = mahlzeit => {
         const hier = mealPlan.filter(e => e.datum === heute && e.mahlzeit === mahlzeit
           && (!e.fuer || e.fuer === ich));
-        return hier.find(e => e.fuer === ich) || hier[0] || null;
+        const lokal = mahlzeit === 'abend' && typeof restaurantsAm === 'function' ? restaurantsAm(heute)[0] : null;
+        return hier.find(e => e.fuer === ich) || (lokal && { text: '🍽️ ' + lokal.name }) || hier[0] || null;
       };
 
       const zeilen = [['mittag', 'Mittag'], ['abend', 'Abend']]
