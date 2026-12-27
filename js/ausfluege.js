@@ -2,6 +2,10 @@
 // von Donnerstag bis Sonntag ein Vorschlag auf dem Startbildschirm. Die Namen im
 // Code stammen aus der Zeit, als es nur Ausflüge gab (Tabelle ausfluege).
 //
+// Tags: Frei benannte Pillen an jeder Idee, getrennt für Ausflüge und
+// Restaurants. Es gibt keine Verwaltung: Die Auswahl besteht aus allem, was
+// gerade an einer Idee hängt, ein unbenutzter Tag verschwindet von selbst.
+//
 // Restaurants (art = 'restaurant') unterscheiden sich in drei Punkten: Geplant
 // stehen sie am Abend im Essensplan (nur angezeigt, keine Zeile in meal_plan),
 // danach fragt die Liste "Wieder hin?", und mit ❤️ kommen sie nach drei Monaten
@@ -13,14 +17,19 @@
 
     let ausfluege = [];
     let ausflugFilter = 'alle';          // 'alle' | 'ausflug' | 'restaurant'
-    let ausflugWoFilter = null;          // unter "Ausflüge": null | 'draussen' | 'drinnen'
+    let ausflugTagFilter = null;         // unter "Ausflüge" oder "Restaurants": ein Tag
+    let ausflugLust = null;              // "Worauf habt ihr Lust?": { art, tag }, nur auf diesem Handy
+    let ausflugLustOffen = false;
     let ausflugDazu = false;             // Vorschlag im Doppelpack (Ausflug und Restaurant)
     let ausflugWarenOffen = false;
     let ausflugKarte = null;             // { art: 'idee' | 'planen', id, dazuId, mapsUrl, datum }
     let ausflugArt = 'ausflug';          // Auswahl in der Ideen-Karte
-    let ausflugWo = null;                // Auswahl in der Ideen-Karte
+    let ausflugTags = { ausflug: [], restaurant: [] };   // Auswahl in der Ideen-Karte, je Sorte
 
-    const AUSFLUG_WO = { draussen: '🌳 draußen', drinnen: '🏠 drinnen' };
+    const TAG_MAX_ZEICHEN = 30;
+    const TAG_MAX_ANZAHL = 20;           // wie in der Datenbank
+    const ABWECHSLUNG_BESUCHE = 3;       // so viele letzte Besuche zählen ...
+    const ABWECHSLUNG_TAGE = 90;         // ... wenn sie nicht länger her sind
     const AUSFLUG_ARTEN = { ausflug: '🌳 Ausflug', restaurant: '🍽️ Restaurant' };
     const RESTAURANT_WIEDER_TAGE = 90;   // mit ❤️ frühestens dann wieder vorschlagen
     const AUSFLUG_TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -53,6 +62,18 @@
       d.setDate(d.getDate() + n);
       return datumStr(d);
     }
+
+    // Alle Tags einer Sorte, alphabetisch
+    function ausflugTagListe(art, aus = ausfluege) {
+      const alle = new Map();
+      aus.filter(a => istRestaurant(a) === (art === 'restaurant'))
+        .forEach(a => (a.tags || []).forEach(t => { if (!alle.has(normKurz(t))) alle.set(normKurz(t), t); }));
+      return [...alle.values()].sort((x, y) => x.localeCompare(y, 'de'));
+    }
+
+    const hatTag = (a, tag) => (a.tags || []).some(t => normKurz(t) === normKurz(tag));
+    const tagZeile = a => (a.tags || []).length
+      ? `<div class="ausflug-tags">${a.tags.map(t => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : '';
 
     const istRestaurant = a => a.art === 'restaurant';
     const restaurantTermine = () => ausfluege.filter(a => istRestaurant(a) && a.datum)
@@ -94,6 +115,22 @@
       return (h ^ (h >>> 13)) >>> 0;
     }
 
+    // Abwechslung: Was ihr zuletzt gemacht habt, rückt nach hinten. Gezählt wird,
+    // wie viele Tags eine Idee mit den letzten Besuchen derselben Sorte teilt.
+    // Der Würfel bleibt dabei, sonst käme jede Woche dieselbe Idee zuerst.
+    function ausflugRang(woche) {
+      const heute = datumStr(new Date()), grenze = ausflugPlus(heute, -ABWECHSLUNG_TAGE);
+      const zuletzt = {};
+      [false, true].forEach(r => {
+        zuletzt[r] = ausfluege.filter(a => istRestaurant(a) === r && a.datum && a.datum < heute && a.datum >= grenze)
+          .sort((a, b) => b.datum.localeCompare(a.datum) || a.id.localeCompare(b.id)).slice(0, ABWECHSLUNG_BESUCHE);
+      });
+      return a => {
+        const gemeinsam = zuletzt[istRestaurant(a)].reduce((n, b) => n + (a.tags || []).filter(t => hatTag(b, t)).length, 0);
+        return ausflugWuerfel(woche + a.id) / 4294967296 + gemeinsam * 0.35;
+      };
+    }
+
     function ausflugKandidaten() {
       const heute = new Date().getDay();
       if (![4, 5, 6, 0].includes(heute)) return [];
@@ -101,15 +138,15 @@
       const samstag = ausflugPlus(woche, 5), sonntag = ausflugPlus(woche, 6);
       if (ausfluege.some(a => a.datum === samstag || a.datum === sonntag)) return [];
       const dran = ausflugArtDerWoche(woche) === 'restaurant';
+      const rang = ausflugRang(woche);
       return ausflugVorschlagbar().filter(a => a.uebersprungen_woche !== woche)
         .sort((a, b) => (istRestaurant(b) === dran) - (istRestaurant(a) === dran)
-          || ausflugWuerfel(woche + a.id) - ausflugWuerfel(woche + b.id));
+          || rang(a) - rang(b));
     }
 
     function ausflugUnterzeile(a) {
       const wer = typeof membersById !== 'undefined' && membersById[a.created_by];
       return [
-        istRestaurant(a) ? null : AUSFLUG_WO[a.wo],
         a.datum ? `❤️ zuletzt im ${new Date(a.datum + 'T00:00:00').toLocaleDateString('de-DE', { month: 'long' })}` : (wer ? `Idee von ${wer}` : null)
       ].filter(Boolean).join(' · ');
     }
@@ -117,19 +154,24 @@
     function vorschlagAusflug() {
       const el = document.getElementById('start-ausflug');
       if (!el) return;
-      const kandidaten = ausflugKandidaten();
+      const alle = ausflugKandidaten();
+      const passt = k => istRestaurant(k) === (ausflugLust.art === 'restaurant') && hatTag(k, ausflugLust.tag);
+      // Ist zu eurer Lust nichts mehr übrig, wird wieder überrascht
+      if (ausflugLust && !alle.some(passt)) ausflugLust = null;
+      const kandidaten = ausflugLust ? alle.filter(passt) : alle;
       const a = kandidaten[0];
       el.style.display = a ? 'block' : 'none';
       if (!a) { el.innerHTML = ''; return; }
-      const partner = kandidaten.find(k => istRestaurant(k) !== istRestaurant(a));
+      const partner = alle.find(k => istRestaurant(k) !== istRestaurant(a));
       const b = ausflugDazu ? partner : null;
       const block = x => `
         <b>${istRestaurant(x) ? '🍽️ ' : ''}${escapeHtml(x.name)}</b>
         <small>${escapeHtml(ausflugUnterzeile(x))}</small>
+        ${tagZeile(x)}
         ${x.notiz ? `<p class="ausflug-notiz">${ausflugNotiz(x.notiz)}</p>` : ''}`;
       // Im Doppelpack zuerst der Ausflug, dann das Essen
       const reihe = b ? [a, b].sort((x, y) => istRestaurant(x) - istRestaurant(y)) : [a];
-      const andere = kandidaten.length > (b ? 2 : 1);
+      const andere = ausflugLust ? kandidaten.length > 1 : alle.length > (b ? 2 : 1);
       const was = partner && (istRestaurant(partner) ? 'Restaurant' : 'Ausflug');
       el.innerHTML = `
         <small>${b ? 'Euer Plan fürs Wochenende' : (istRestaurant(a) ? 'Diese Woche: mal essen gehen?' : 'Idee fürs Wochenende')}</small>
@@ -139,7 +181,38 @@
           ${andere ? `<button type="button" class="ausflug-pille" onclick="ueberspringeAusfluege([${reihe.map(x => `'${x.id}'`).join(', ')}])">Andere Idee</button>` : ''}
           ${partner ? `<button type="button" class="ausflug-pille" onclick="setzeAusflugDazu(${!b})">${b ? 'Ohne' : '+'} ${was}${b ? '' : ' dazu'}</button>` : ''}
           <button type="button" class="ausflug-pille" onclick="ueberspringeAusfluege()">Diese Woche nicht</button>
-        </div>`;
+        </div>
+        ${renderLust(alle)}`;
+    }
+
+    // Nur Tags, zu denen es gerade wirklich einen Vorschlag gibt
+    function renderLust(alle) {
+      const wahl = ['ausflug', 'restaurant'].flatMap(art => ausflugTagListe(art, alle).map(tag => ({ art, tag })));
+      if (!wahl.length) return '';
+      const offen = ausflugLustOffen || !!ausflugLust;
+      const pillen = wahl.map(({ art, tag }) => {
+        const an = !!ausflugLust && ausflugLust.art === art && normKurz(ausflugLust.tag) === normKurz(tag);
+        return `<button type="button" class="ausflug-pille${an ? ' aktiv' : ''}" aria-pressed="${an}" data-art="${art}" data-tag="${escapeHtml(tag)}"
+          onclick="setzeAusflugLust(this.dataset.art, this.dataset.tag)">${art === 'restaurant' ? '🍽️ ' : ''}${escapeHtml(tag)}</button>`;
+      }).join('');
+      return `
+        <button type="button" class="ausflug-lust" aria-expanded="${offen}" onclick="toggleAusflugLust()">Worauf habt ihr Lust? ${offen ? '▴' : '▾'}</button>
+        ${offen ? `<div class="ausflug-pillen"><button type="button" class="ausflug-pille${ausflugLust ? '' : ' aktiv'}" aria-pressed="${!ausflugLust}" onclick="setzeAusflugLust()">Überraschung</button>${pillen}</div>` : ''}`;
+    }
+
+    // Zuklappen heißt auch: wieder überraschen lassen
+    function toggleAusflugLust() {
+      const offen = ausflugLustOffen || !!ausflugLust;
+      ausflugLustOffen = !offen;
+      if (offen) ausflugLust = null;
+      vorschlagAusflug();
+    }
+
+    function setzeAusflugLust(art, tag) {
+      const schon = ausflugLust && ausflugLust.art === art && ausflugLust.tag === tag;
+      ausflugLust = art && !schon ? { art, tag } : null;
+      ausflugLustOffen = true;
+      vorschlagAusflug();
     }
 
     function setzeAusflugDazu(an) { ausflugDazu = an; vorschlagAusflug(); }
@@ -193,7 +266,7 @@
     }
 
     function renderAusflug(a, art) {
-      const zeile = [art !== 'idee' ? ausflugTag(a.datum) : null, istRestaurant(a) ? AUSFLUG_ARTEN.restaurant : AUSFLUG_WO[a.wo]].filter(Boolean).join(' · ');
+      const zeile = [art !== 'idee' ? ausflugTag(a.datum) : null, istRestaurant(a) ? AUSFLUG_ARTEN.restaurant : null].filter(Boolean).join(' · ');
       const link = (url, text) => `<a class="ausflug-aktion" href="${escapeHtml(url)}" target="_blank" rel="noopener">${text}</a>`;
       const knopf = (aufruf, text) => `<button type="button" class="ausflug-aktion" onclick="${aufruf}">${text}</button>`;
       let aktionen = '';
@@ -209,6 +282,7 @@
         <div class="ausflug" data-id="${a.id}">
           <button type="button" class="ausflug-name" onclick="oeffneAusflugIdee('${a.id}')">${escapeHtml(a.name)}</button>
           ${zeile ? `<small>${zeile}</small>` : ''}
+          ${tagZeile(a)}
           ${a.notiz ? `<p class="ausflug-notiz">${ausflugNotiz(a.notiz)}</p>` : ''}
           ${nochmal}
           <div class="ausflug-aktionen">${aktionen}</div>
@@ -219,19 +293,22 @@
       const el = document.getElementById('ausfluege-liste');
       if (!el) return;
       const geplant = ausflugGeplant(), ideen = ausflugIdeen(), waren = ausflugWaren();
+      const tags = ausflugFilter === 'alle' ? [] : ausflugTagListe(ausflugFilter, ideen);
+      if (ausflugTagFilter && !tags.some(t => normKurz(t) === normKurz(ausflugTagFilter))) ausflugTagFilter = null;
       const gefiltert = ausflugFilter === 'alle' ? ideen
-        : ideen.filter(a => istRestaurant(a) === (ausflugFilter === 'restaurant')
-          && (ausflugFilter === 'restaurant' || !ausflugWoFilter || a.wo === ausflugWoFilter));
+        : ideen.filter(a => istRestaurant(a) === (ausflugFilter === 'restaurant') && (!ausflugTagFilter || hatTag(a, ausflugTagFilter)));
       const pille = (wert, text) =>
         `<button type="button" class="ausflug-pille${ausflugFilter === wert ? ' aktiv' : ''}" onclick="setzeAusflugFilter('${wert}')">${text}</button>`;
-      const woPille = (wert, text) =>
-        `<button type="button" class="ausflug-pille${ausflugWoFilter === wert ? ' aktiv' : ''}" onclick="setzeAusflugWoFilter('${wert}')">${text}</button>`;
+      const tagPille = tag => {
+        const an = !!ausflugTagFilter && normKurz(ausflugTagFilter) === normKurz(tag);
+        return `<button type="button" class="ausflug-pille${an ? ' aktiv' : ''}" aria-pressed="${an}" data-tag="${escapeHtml(tag)}" onclick="setzeAusflugTagFilter(this.dataset.tag)">${escapeHtml(tag)}</button>`;
+      };
       let html = '';
       if (geplant.length) html += '<h3>Geplant</h3>' + geplant.map(a => renderAusflug(a, 'geplant')).join('');
       html += '<h3>Ideen</h3>';
       if (ideen.length) {
         html += `<div class="ausflug-pillen">${pille('alle', 'Alle')}${pille('ausflug', 'Ausflüge')}${pille('restaurant', '🍽️ Restaurants')}</div>`;
-        if (ausflugFilter === 'ausflug') html += `<div class="ausflug-pillen">${woPille('draussen', '🌳 Draußen')}${woPille('drinnen', '🏠 Drinnen')}</div>`;
+        if (tags.length) html += `<div class="ausflug-pillen ausflug-tagfilter">${tags.map(tagPille).join('')}</div>`;
         html += gefiltert.length ? gefiltert.map(a => renderAusflug(a, 'idee')).join('')
           : '<p class="ausflug-leer">Dafür habt ihr noch keine Idee.</p>';
       } else {
@@ -244,8 +321,8 @@
       el.innerHTML = html;
     }
 
-    function setzeAusflugFilter(wert) { ausflugFilter = wert; ausflugWoFilter = null; renderAusfluege(); }
-    function setzeAusflugWoFilter(wert) { ausflugWoFilter = ausflugWoFilter === wert ? null : wert; renderAusfluege(); }
+    function setzeAusflugFilter(wert) { ausflugFilter = wert; ausflugTagFilter = null; renderAusfluege(); }
+    function setzeAusflugTagFilter(tag) { ausflugTagFilter = ausflugTagFilter === tag ? null : tag; renderAusfluege(); }
     function toggleAusflugWaren() { ausflugWarenOffen = !ausflugWarenOffen; renderAusfluege(); }
 
     // --- Schwebende Karte: Idee eintragen/bearbeiten oder einplanen ---------
@@ -296,7 +373,11 @@
       document.getElementById('ausflug-adresse').value = (a && a.adresse) || '';
       document.getElementById('ausflug-notiz').value = (a && a.notiz) || '';
       document.getElementById('ausflug-loeschen').style.display = a ? 'block' : 'none';
-      waehleAusflugWo(a ? a.wo || null : null);
+      // Eine neue Idee aus einem gefilterten Blick bekommt den Tag gleich mit
+      ausflugTags = { ausflug: [], restaurant: [] };
+      if (a) ausflugTags[istRestaurant(a) ? 'restaurant' : 'ausflug'] = [...(a.tags || [])];
+      else if (ausflugTagFilter && ausflugFilter !== 'alle') ausflugTags[ausflugFilter] = [ausflugTagFilter];
+      zeigeTagFeld(false);
       document.getElementById('ausflug-maps-feld').style.display = 'none';
       document.getElementById('ausflug-maps-status').textContent = a && a.maps_url ? '📍 Mit Google Maps verknüpft' : '';
       zeigeAusflugKarte('idee', id);
@@ -310,13 +391,61 @@
       ausflugArt = wert;
       if (vonHand && ausflugKarte) ausflugKarte.artGewaehlt = true;
       document.querySelectorAll('#ausflug-art .ausflug-pille').forEach(b => b.classList.toggle('aktiv', b.dataset.wert === wert));
-      document.getElementById('ausflug-wo-block').style.display = wert === 'restaurant' ? 'none' : 'block';
+      renderTagWahl();
     }
 
-    function waehleAusflugWo(wert) {
-      ausflugWo = wert;
-      document.querySelectorAll('#ausflug-wo .ausflug-pille').forEach(b =>
-        b.classList.toggle('aktiv', (b.dataset.wert || null) === wert));
+    // --- Tags in der Karte ---
+
+    // Vorhandene Tags dieser Sorte plus gerade neu angelegte, am Ende "+ Neu".
+    // Nur dieser Teil wird neu gezeichnet, alles andere in der Karte bleibt stehen.
+    function renderTagWahl() {
+      const gewaehlt = ausflugTags[ausflugArt];
+      const alle = ausflugTagListe(ausflugArt);
+      gewaehlt.forEach(t => { if (!alle.some(x => normKurz(x) === normKurz(t))) alle.push(t); });
+      alle.sort((x, y) => x.localeCompare(y, 'de'));
+      const offen = document.getElementById('ausflug-tag-neu').style.display !== 'none';
+      document.getElementById('ausflug-tags').innerHTML = alle.map(t => {
+        const an = gewaehlt.some(x => normKurz(x) === normKurz(t));
+        return `<button type="button" class="ausflug-pille${an ? ' aktiv' : ''}" aria-pressed="${an}" data-tag="${escapeHtml(t)}" onclick="toggleTag(this.dataset.tag)">${escapeHtml(t)}</button>`;
+      }).join('') + (offen ? '' : '<button type="button" class="ausflug-pille ausflug-tag-plus" onclick="zeigeTagFeld(true)">+ Neu</button>');
+      renderTagTreffer();
+    }
+
+    function toggleTag(tag) {
+      const liste = ausflugTags[ausflugArt];
+      const i = liste.findIndex(t => normKurz(t) === normKurz(tag));
+      if (i >= 0) liste.splice(i, 1);
+      else if (liste.length < TAG_MAX_ANZAHL) liste.push(tag);
+      renderTagWahl();
+    }
+
+    function zeigeTagFeld(offen) {
+      const feld = document.getElementById('ausflug-tag-feld');
+      feld.value = '';
+      document.getElementById('ausflug-tag-neu').style.display = offen ? 'block' : 'none';
+      if (!offen) { renderTagWahl(); return; }
+      renderTagWahl();
+      feld.focus();
+    }
+
+    // "kult" soll "Kultur" finden, damit nicht zwei fast gleiche Tags entstehen
+    function renderTagTreffer() {
+      const el = document.getElementById('ausflug-tag-treffer');
+      const suche = document.getElementById('ausflug-tag-feld').value.trim();
+      const treffer = suche ? ausflugTagListe(ausflugArt).filter(t => trefferStelle(t, suche) >= 0) : [];
+      el.innerHTML = treffer.length ? '<small>Gibt es schon:</small><div class="ausflug-pillen">' + treffer.map(t =>
+        `<button type="button" class="ausflug-pille" data-tag="${escapeHtml(t)}" onclick="legeTagAn(this.dataset.tag)">${escapeHtml(t)}</button>`).join('') + '</div>' : '';
+    }
+
+    // Gleich geschrieben bis auf Groß/Klein oder Umlaute: der vorhandene gilt
+    function legeTagAn(text) {
+      const roh = (text ?? document.getElementById('ausflug-tag-feld').value).trim().replace(/\s+/g, ' ').slice(0, TAG_MAX_ZEICHEN);
+      if (roh) {
+        const tag = ausflugTagListe(ausflugArt).find(t => normKurz(t) === normKurz(roh)) || roh[0].toLocaleUpperCase('de') + roh.slice(1);
+        const liste = ausflugTags[ausflugArt];
+        if (!liste.some(t => normKurz(t) === normKurz(tag)) && liste.length < TAG_MAX_ANZAHL) liste.push(tag);
+      }
+      zeigeTagFeld(false);
     }
 
     async function speichereAusflug() {
@@ -325,12 +454,13 @@
       if (ausflugKarte && ausflugKarte.laedt) { await ausflugKarte.laedt; if (!ausflugKarte) return; }
       const name = document.getElementById('ausflug-name').value.trim();
       if (!name) { ausflugKarteFehler('Bitte einen Namen eintragen.'); return; }
+      legeTagAn();   // getippt, aber nicht mehr auf "Anlegen" gedrückt
       const felder = {
         name,
         adresse: document.getElementById('ausflug-adresse').value.trim() || null,
         notiz: document.getElementById('ausflug-notiz').value.trim() || null,
         art: ausflugArt,
-        wo: ausflugArt === 'restaurant' ? null : ausflugWo,
+        tags: ausflugTags[ausflugArt],
         maps_url: (ausflugKarte && ausflugKarte.mapsUrl) || null
       };
       const id = ausflugKarte && ausflugKarte.id;

@@ -300,6 +300,7 @@ create table if not exists public.ausfluege (
   art text default 'ausflug'::text not null,
   maps_url text,
   fazit text,
+  tags text[] default '{}'::text[] not null,
   constraint ausfluege_pkey primary key (id),
   constraint ausfluege_household_id_fkey foreign key (household_id) references public.households(id) on delete cascade,
   constraint ausfluege_created_by_fkey foreign key (created_by) references auth.users(id) on delete set null,
@@ -307,7 +308,8 @@ create table if not exists public.ausfluege (
   constraint ausfluege_wo_check check ((wo = any (array['draussen'::text, 'drinnen'::text]))),
   constraint ausfluege_art_check check ((art = any (array['ausflug'::text, 'restaurant'::text]))),
   constraint ausfluege_maps_url_check check ((maps_url ~ '^https://'::text)),
-  constraint ausfluege_fazit_check check ((fazit = any (array['ja'::text, 'nein'::text])))
+  constraint ausfluege_fazit_check check ((fazit = any (array['ja'::text, 'nein'::text]))),
+  constraint ausfluege_tags_check check ((cardinality(tags) <= 20))
 );
 
 comment on table public.ausfluege is
@@ -315,7 +317,9 @@ comment on table public.ausfluege is
   'uebersprungen_woche = Montag der Woche, in der die Idee nicht mehr vorgeschlagen werden soll. '
   'art unterscheidet Ausflug und Restaurant (Bereich "Unterwegs"). Geplante Restaurants zeigt der '
   'Essensplan am Abend an, ohne eigene Zeile in meal_plan. '
-  'fazit (nur Restaurants) = "Wieder hin?": ja kommt nach drei Monaten wieder in die Vorschlaege.';
+  'fazit (nur Restaurants) = "Wieder hin?": ja kommt nach drei Monaten wieder in die Vorschlaege. '
+  'tags sind frei benannt, je art getrennt; es gibt keine eigene Tabelle, ein unbenutzter Tag ist einfach weg. '
+  'wo ist seit den Tags unbenutzt (Drinnen/Draussen sind jetzt Tags).';
 
 create table if not exists public.push_subscriptions (
   id uuid default gen_random_uuid() not null,

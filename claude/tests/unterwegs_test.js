@@ -5,11 +5,11 @@ const path = require('path');
 const fs = require('fs');
 const src = fs.readFileSync('/tmp/essen_test.js', 'utf8');
 const BASIS = eval(src.match(/const STUB = (`[\s\S]*?`);/)[1]);
-const a = (id, name, mehr = {}) => ({ id, name, adresse: null, wo: null, notiz: null, datum: null, uebersprungen_woche: null, art: 'ausflug', maps_url: null, fazit: null,
+const a = (id, name, mehr = {}) => ({ id, name, adresse: null, tags: [], notiz: null, datum: null, uebersprungen_woche: null, art: 'ausflug', maps_url: null, fazit: null,
   household_id: 'h1', created_by: 'u1', created_at: '2026-12-0' + (1 + id.charCodeAt(0) % 9) + 'T10:00:00Z', ...mehr });
 const R = { art: 'restaurant' };
 // Woche ab Mo 04.01.2027: Ausflug dran. Woche ab Mo 11.01.: Restaurant dran.
-const VOLL = [a('a', 'Palmengarten', { wo: 'draussen' }), a('c', 'Zoo', { wo: 'draussen' }),
+const VOLL = [a('a', 'Palmengarten', { tags: ['Draußen'] }), a('c', 'Zoo', { tags: ['Draußen'] }),
   a('r', 'Da Mario', { ...R, created_by: 'u2', notiz: 'Beste Pizza?', adresse: 'Musterstr. 3, 60311 Frankfurt' }), a('s', 'Ramen-Bar', R),
   a('w', 'Taverna Olympia', { ...R, datum: '2026-12-20' }), a('v', 'Museum', { datum: '2026-12-19' })];
 let failures = 0;
@@ -47,7 +47,7 @@ const server = http.createServer((q, r) => {
   }
   const w = (p, ms = 250) => p.waitForTimeout(ms);
   const texte = (p, sel) => p.$$eval(sel, e => e.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-  const start = async p => await p.isVisible('#start-ausflug') ? { kopf: (await texte(p, '#start-ausflug > small'))[0], namen: await texte(p, '#start-ausflug b'), knoepfe: await texte(p, '#start-ausflug button') } : null;
+  const start = async p => await p.isVisible('#start-ausflug') ? { kopf: (await texte(p, '#start-ausflug > small'))[0], namen: await texte(p, '#start-ausflug b'), knoepfe: await texte(p, '#start-ausflug button:not(.ausflug-lust)') } : null;
   const klick = (p, sel, text) => p.locator(sel, { hasText: text }).first().click().then(() => w(p));
   const db = (p, id) => p.evaluate(i => window.__db.ausfluege.find(x => x.id === i), id);
   const ueberlauf = p => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -141,10 +141,10 @@ const server = http.createServer((q, r) => {
   await klick(p, '#ausfluege-liste .ausflug-pille', 'Restaurants');
   check('Nur Restaurants', await namen(), ['Da Mario', 'Ramen-Bar']);
   await p.click('#tab-ausfluege .add-toggle-card'); await w(p);
-  check('Neue Idee übernimmt den Filter, ohne „Wo?“', [await p.$eval('#ausflug-art .aktiv', e => e.dataset.wert), await p.isVisible('#ausflug-wo-block')], ['restaurant', false]);
+  check('Neue Idee übernimmt den Filter, ohne Ausflugs-Tags', [await p.$eval('#ausflug-art .aktiv', e => e.dataset.wert), await texte(p, '#ausflug-tags button')], ['restaurant', ['+ Neu']]);
   await p.goBack(); await w(p);
   await klick(p, '#ausfluege-liste .ausflug-pille', 'Ausflüge');
-  check('Nur Ausflüge, mit Drinnen/Draußen', [await namen(), (await texte(p, '#ausfluege-liste .ausflug-pille')).slice(3)], [['Palmengarten', 'Zoo'], ['🌳 Draußen', '🏠 Drinnen']]);
+  check('Nur Ausflüge, mit ihren Tags', [await namen(), (await texte(p, '#ausfluege-liste .ausflug-pille')).slice(3)], [['Palmengarten', 'Zoo'], ['Draußen']]);
   await klick(p, '#ausfluege-liste .ausflug-pille', 'Alle');
   await p.click('.ausflug-waren'); await w(p);
   check('„Wieder hin?“ nur bei Restaurants', [await p.$$eval('.ausflug-fazit', e => e.length), await p.$$eval('.ausflug[data-id=w] .ausflug-fazit button', e => e.length)], [1, 2]);
@@ -179,7 +179,7 @@ const server = http.createServer((q, r) => {
   await p.screenshot({ path: '/tmp/unterwegs_karte.png' });
   await klick(p, '#ausflug-form-idee .karte-knopf', 'Speichern');
   const neu = await p.evaluate(() => window.__db.ausfluege.find(x => /Hotpot/.test(x.name)));
-  check('Gespeichert mit Link und Sorte', [neu.art, neu.maps_url, neu.wo, neu.household_id], ['restaurant', LINK, null, 'h1']);
+  check('Gespeichert mit Link und Sorte', [neu.art, neu.maps_url, neu.tags, neu.household_id], ['restaurant', LINK, [], 'h1']);
   check('„Karte“ öffnet genau diesen Ort', await p.$eval(`.ausflug[data-id=${neu.id}] a`, e => e.href), LINK);
   await p.evaluate(id => setzeAusflugDatum(id, '2027-01-09'), neu.id); await w(p);
   check('Kalender: Name und Adresse als Ort, Link in der Beschreibung', await p.$eval(`.ausflug[data-id=${neu.id}] a:last-of-type`, e => { const q = new URL(e.href).searchParams; return [q.get('location'), q.get('details')]; }), ['XiaoLongKan Hotpot Restaurant, Kaiserstraße 81, 60329 Frankfurt am Main', LINK]);

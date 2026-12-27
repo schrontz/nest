@@ -2047,3 +2047,27 @@ body.karte-offen { overflow: hidden; }
 .ausflug-fazit { display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; font-size: 0.86rem; }
 .ausflug-fazit span { flex-basis: 100%; color: #5d6e75; }
 .ausflug-fazit .ausflug-pille { padding: 0.35rem 0.6rem; font-size: 0.82rem; }
+
+/* ---------- Unterwegs: Tags ---------- */
+.ausflug-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0 0.1rem; }
+.ausflug-tags span { max-width: 100%; padding: 0.12rem 0.5rem; border-radius: 999px; background: #e6f1ea; color: var(--color-secondary-dark); font-size: 0.76rem; font-weight: 600; overflow-wrap: anywhere; }
+.ausflug-pille { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ausflug-tag-plus { border-style: dashed; color: var(--color-secondary-dark); }
+.ausflug-tag-zeile { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+.ausflug-tag-zeile input { flex: 1; min-width: 0; margin: 0; }
+.ausflug-tag-zeile .ausflug-pille { flex: none; margin: 0; }
+#ausflug-tag-treffer small { color: #5d6e75; font-size: 0.82rem; }
+.ausflug-lust, .ausflug-lust:hover {
+  display: block;
+  width: 100%;
+  margin: 0.7rem 0 0;
+  padding: 0.6rem 0 0;
+  border-top: 1px solid #e6ece8;
+  border-radius: 0;
+  background: none;
+  color: var(--color-secondary-dark);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}

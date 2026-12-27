@@ -4,13 +4,13 @@ const path = require('path');
 const fs = require('fs');
 const src = fs.readFileSync('/tmp/essen_test.js', 'utf8');
 const BASIS = eval(src.match(/const STUB = (`[\s\S]*?`);/)[1]);
-const a = (id, name, mehr = {}) => ({ id, name, adresse: null, wo: null, notiz: null, datum: null, uebersprungen_woche: null,
+const a = (id, name, mehr = {}) => ({ id, name, adresse: null, tags: [], notiz: null, datum: null, uebersprungen_woche: null,
   household_id: 'h1', created_by: 'u1', created_at: '2026-12-0' + (1 + id.charCodeAt(0) % 9) + 'T10:00:00Z', ...mehr });
 // Donnerstag, 07.01.2027; Woche ab Montag 04.01., Wochenende 09./10.01.
 const VOLL = [
-  a('a', 'Palmengarten', { wo: 'draussen', adresse: 'Siesmayerstraße 61, Frankfurt' }),
-  a('b', 'Senckenberg-Naturkundemuseumsausstellung', { wo: 'drinnen', created_by: 'u2', notiz: 'Dinos <b>!</b> https://www.senckenberg.de/museum?x=1&y=2' }),
-  a('c', 'Picknick am Lohrberg', { wo: 'draussen' }),
+  a('a', 'Palmengarten', { tags: ['Draußen'], adresse: 'Siesmayerstraße 61, Frankfurt' }),
+  a('b', 'Senckenberg-Naturkundemuseumsausstellung', { tags: ['Drinnen'], created_by: 'u2', notiz: 'Dinos <b>!</b> https://www.senckenberg.de/museum?x=1&y=2' }),
+  a('c', 'Picknick am Lohrberg', { tags: ['Draußen'] }),
   a('w', 'Zoo', { datum: '2026-12-20' })
 ];
 let failures = 0;
@@ -37,7 +37,7 @@ function check(label, actual, expected) {
   }
   const w = (p, ms = 250) => p.waitForTimeout(ms);
   const vorschlag = p => p.evaluate(() => { const e = document.getElementById('start-ausflug'); return e.style.display === 'none' ? null : e.querySelector('b').textContent; });
-  const knoepfe = p => p.$$eval('#start-ausflug button', b => b.map(x => x.textContent));
+  const knoepfe = p => p.$$eval('#start-ausflug button:not(.ausflug-lust)', b => b.map(x => x.textContent));
   const kachel = p => p.textContent('#kachel-info-ausfluege');
   const db = (p, id) => p.evaluate(i => window.__db.ausfluege.find(x => x.id === i), id);
   const klick = (p, sel, text) => p.locator(sel, { hasText: text }).first().click().then(() => w(p));
@@ -132,14 +132,14 @@ function check(label, actual, expected) {
   await p.click('#tab-ausfluege .add-toggle-card'); await w(p);
   await klick(p, '#ausflug-form-idee .karte-knopf', 'Speichern');
   check('Ohne Namen: Hinweis, Karte bleibt', [await p.textContent('#ausflug-karte-status'), await karteOffen(p)], ['Bitte einen Namen eintragen.', true]);
-  await p.fill('#ausflug-name', ' Kletterhalle '); await p.fill('#ausflug-adresse', 'Teststr. 1'); await klick(p, '#ausflug-wo button', 'Drinnen');
+  await p.fill('#ausflug-name', ' Kletterhalle '); await p.fill('#ausflug-adresse', 'Teststr. 1'); await klick(p, '#ausflug-tags button', 'Drinnen');
   await p.screenshot({ path: '/tmp/ausflug_neu.png' });
   await klick(p, '#ausflug-form-idee .karte-knopf', 'Speichern');
-  check('Gespeichert mit Haushalt und Person', await p.evaluate(() => { const x = window.__db.ausfluege.find(y => y.name === 'Kletterhalle'); return [x.adresse, x.wo, x.notiz, x.household_id, x.created_by]; }), ['Teststr. 1', 'drinnen', null, 'h1', 'u1']);
+  check('Gespeichert mit Haushalt und Person', await p.evaluate(() => { const x = window.__db.ausfluege.find(y => y.name === 'Kletterhalle'); return [x.adresse, x.tags, x.notiz, x.household_id, x.created_by]; }), ['Teststr. 1', ['Drinnen'], null, 'h1', 'u1']);
   await p.click('.ausflug[data-id=c] .ausflug-name'); await w(p);
-  check('Bearbeiten vorausgefüllt', [await p.inputValue('#ausflug-name'), await p.$eval('#ausflug-wo .aktiv', e => e.dataset.wert)], ['Picknick am Lohrberg', 'draussen']);
-  await klick(p, '#ausflug-wo button', 'Egal'); await klick(p, '#ausflug-form-idee .karte-knopf', 'Speichern');
-  check('Geändert', (await db(p, 'c')).wo, null);
+  check('Bearbeiten vorausgefüllt', [await p.inputValue('#ausflug-name'), await p.$eval('#ausflug-tags .aktiv', e => e.dataset.tag)], ['Picknick am Lohrberg', 'Draußen']);
+  await klick(p, '#ausflug-tags button', 'Draußen'); await klick(p, '#ausflug-form-idee .karte-knopf', 'Speichern');
+  check('Geändert', (await db(p, 'c')).tags, []);
   await p.click('.ausflug[data-id=c] .ausflug-name'); await w(p); await p.click('#ausflug-loeschen'); await w(p);
   check('Gelöscht, Karte zu', [(await db(p, 'c')) || null, await karteOffen(p)], [null, false]);
   await p.goBack(); await w(p);

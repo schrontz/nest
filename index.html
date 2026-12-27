@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nest</title>
-  <link rel="stylesheet" href="style.css?v=ac28713f">
+  <link rel="stylesheet" href="style.css?v=e1ca0d9c">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -306,13 +306,15 @@
           <input type="text" id="ausflug-name" placeholder="z.B. Palmengarten" autocomplete="off">
           <label class="feld-label" for="ausflug-adresse">Adresse (optional)</label>
           <input type="text" id="ausflug-adresse" placeholder="Straße, Ort" autocomplete="off">
-          <div id="ausflug-wo-block">
-          <span class="feld-label" id="ausflug-wo-label">Wo?</span>
-          <div id="ausflug-wo" class="ausflug-pillen" role="group" aria-labelledby="ausflug-wo-label">
-            <button type="button" class="ausflug-pille" data-wert="draussen" onclick="waehleAusflugWo('draussen')">🌳 Draußen</button>
-            <button type="button" class="ausflug-pille" data-wert="drinnen" onclick="waehleAusflugWo('drinnen')">🏠 Drinnen</button>
-            <button type="button" class="ausflug-pille" data-wert="" onclick="waehleAusflugWo(null)">Egal</button>
-          </div>
+          <span class="feld-label" id="ausflug-tags-label">Tags</span>
+          <div id="ausflug-tags" class="ausflug-pillen" role="group" aria-labelledby="ausflug-tags-label"></div>
+          <div id="ausflug-tag-neu" style="display:none;">
+            <div class="ausflug-tag-zeile">
+              <input type="text" id="ausflug-tag-feld" maxlength="30" placeholder="z.B. Kultur" autocomplete="off" aria-label="Neuer Tag"
+                     oninput="renderTagTreffer()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); legeTagAn(); }">
+              <button type="button" class="ausflug-pille aktiv" onclick="legeTagAn()">Anlegen</button>
+            </div>
+            <div id="ausflug-tag-treffer"></div>
           </div>
           <label class="feld-label" for="ausflug-notiz">Notiz oder Link (optional)</label>
           <textarea id="ausflug-notiz" rows="3"></textarea>
@@ -510,21 +512,21 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Reihenfolge ist wichtig: basis.js legt den Supabase-Client an,
        app.js startet die App und muss deshalb zuletzt kommen. -->
-  <script src="js/basis.js?v=ac28713f"></script>
-  <script src="js/bilder.js?v=ac28713f"></script>
-  <script src="js/auth.js?v=ac28713f"></script>
-  <script src="js/haushalt.js?v=ac28713f"></script>
-  <script src="js/liste.js?v=ac28713f"></script>
-  <script src="js/artikel.js?v=ac28713f"></script>
-  <script src="js/aufgaben.js?v=ac28713f"></script>
-  <script src="js/pflanzen.js?v=ac28713f"></script>
-  <script src="js/essen.js?v=ac28713f"></script>
-  <script src="js/rezepte.js?v=ac28713f"></script>
-  <script src="js/ausfluege.js?v=ac28713f"></script>
-  <script src="js/maps.js?v=ac28713f"></script>
-  <script src="js/start.js?v=ac28713f"></script>
-  <script src="js/push.js?v=ac28713f"></script>
-  <script src="js/skillet.js?v=ac28713f"></script>
-  <script src="js/app.js?v=ac28713f"></script>
+  <script src="js/basis.js?v=e1ca0d9c"></script>
+  <script src="js/bilder.js?v=e1ca0d9c"></script>
+  <script src="js/auth.js?v=e1ca0d9c"></script>
+  <script src="js/haushalt.js?v=e1ca0d9c"></script>
+  <script src="js/liste.js?v=e1ca0d9c"></script>
+  <script src="js/artikel.js?v=e1ca0d9c"></script>
+  <script src="js/aufgaben.js?v=e1ca0d9c"></script>
+  <script src="js/pflanzen.js?v=e1ca0d9c"></script>
+  <script src="js/essen.js?v=e1ca0d9c"></script>
+  <script src="js/rezepte.js?v=e1ca0d9c"></script>
+  <script src="js/ausfluege.js?v=e1ca0d9c"></script>
+  <script src="js/maps.js?v=e1ca0d9c"></script>
+  <script src="js/start.js?v=e1ca0d9c"></script>
+  <script src="js/push.js?v=e1ca0d9c"></script>
+  <script src="js/skillet.js?v=e1ca0d9c"></script>
+  <script src="js/app.js?v=e1ca0d9c"></script>
 </body>
 </html>
