@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nest</title>
-  <link rel="stylesheet" href="style.css?v=a39c2531">
+  <link rel="stylesheet" href="style.css?v=a8971e4e">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -335,6 +335,21 @@
       <div id="ausfluege-liste"></div>
     </div>
 
+    <!-- App-Tour: Angebot unten im Bereich und die laufende Tour. Logik: tour.js -->
+    <div id="tour-angebot" class="tour-karte" role="status" style="display:none;"></div>
+    <div id="tour" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tour-titel" aria-describedby="tour-text">
+      <div id="tour-licht"></div>
+      <div id="tour-karte" class="tour-karte">
+        <b id="tour-titel"></b>
+        <span id="tour-text"></span>
+        <div class="tour-knoepfe">
+          <small id="tour-stand"></small>
+          <button type="button" id="tour-beenden" onclick="beendeTour()">Beenden</button>
+          <button type="button" id="tour-weiter" class="ausflug-pille aktiv" onclick="tourWeiter()">Weiter</button>
+        </div>
+      </div>
+    </div>
+
     <div id="rezept-karte" class="karte-ueberlagerung" style="display:none;">
       <div class="karte karte-schwebend" role="dialog" aria-modal="true" aria-labelledby="rezept-titel">
         <div class="karte-kopf">
@@ -567,28 +582,39 @@
           <ul id="room-list"></ul>
         </div>
       </details>
+
+      <details class="settings-group" data-gruppe="touren">
+        <summary>Touren</summary>
+        <div class="settings-group-body">
+          <p class="settings-hint">Zeigen kurz, was ein Bereich alles kann.</p>
+          <div id="touren-liste"></div>
+          <button onclick="setzeTourenZurueck()">Alle wieder anbieten</button>
+          <p id="touren-status" class="settings-hint" role="status"></p>
+        </div>
+      </details>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Reihenfolge ist wichtig: basis.js legt den Supabase-Client an,
        app.js startet die App und muss deshalb zuletzt kommen. -->
-  <script src="js/basis.js?v=a39c2531"></script>
-  <script src="js/bilder.js?v=a39c2531"></script>
-  <script src="js/auth.js?v=a39c2531"></script>
-  <script src="js/einrichtung.js?v=a39c2531"></script>
-  <script src="js/haushalt.js?v=a39c2531"></script>
-  <script src="js/liste.js?v=a39c2531"></script>
-  <script src="js/artikel.js?v=a39c2531"></script>
-  <script src="js/aufgaben.js?v=a39c2531"></script>
-  <script src="js/pflanzen.js?v=a39c2531"></script>
-  <script src="js/essen.js?v=a39c2531"></script>
-  <script src="js/rezepte.js?v=a39c2531"></script>
-  <script src="js/ausfluege.js?v=a39c2531"></script>
-  <script src="js/maps.js?v=a39c2531"></script>
-  <script src="js/start.js?v=a39c2531"></script>
-  <script src="js/push.js?v=a39c2531"></script>
-  <script src="js/skillet.js?v=a39c2531"></script>
-  <script src="js/app.js?v=a39c2531"></script>
+  <script src="js/basis.js?v=a8971e4e"></script>
+  <script src="js/bilder.js?v=a8971e4e"></script>
+  <script src="js/auth.js?v=a8971e4e"></script>
+  <script src="js/einrichtung.js?v=a8971e4e"></script>
+  <script src="js/haushalt.js?v=a8971e4e"></script>
+  <script src="js/liste.js?v=a8971e4e"></script>
+  <script src="js/artikel.js?v=a8971e4e"></script>
+  <script src="js/aufgaben.js?v=a8971e4e"></script>
+  <script src="js/pflanzen.js?v=a8971e4e"></script>
+  <script src="js/essen.js?v=a8971e4e"></script>
+  <script src="js/rezepte.js?v=a8971e4e"></script>
+  <script src="js/ausfluege.js?v=a8971e4e"></script>
+  <script src="js/maps.js?v=a8971e4e"></script>
+  <script src="js/start.js?v=a8971e4e"></script>
+  <script src="js/push.js?v=a8971e4e"></script>
+  <script src="js/skillet.js?v=a8971e4e"></script>
+  <script src="js/tour.js?v=a8971e4e"></script>
+  <script src="js/app.js?v=a8971e4e"></script>
 </body>
 </html>

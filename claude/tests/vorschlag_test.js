@@ -42,6 +42,8 @@ class FakeQuery {
     else { const l=window.__fakeData[this.t]||[]; r=this._single?{data:l[0]||null,error:null}:{data:l,error:null}; }
     res(r); return Promise.resolve(r); }
 }
+/* Tour-Angebote gelten als gesehen, sonst liegen sie unten über Knöpfen (tour_test.js prüft sie) */
+try { ['u1', 'u9'].forEach(u => { const k = 'nest_touren_' + u; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"start":true,"liste":true,"essen":true,"ausfluege":true}'); }); } catch (e) {}
 window.supabase = { createClient: () => ({
   auth: { onAuthStateChange: cb => setTimeout(()=>cb('SIGNED_IN',{user:{id:'u1',email:'j@x.de'}}),0),
           getUser: async()=>({data:{user:{id:'u1',email:'j@x.de'}}}), signOut: async()=>{} },

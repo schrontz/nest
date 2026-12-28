@@ -71,6 +71,8 @@ class FakeQuery {
   }
 }
 
+/* Tour-Angebote gelten als gesehen, sonst liegen sie unten über Knöpfen (tour_test.js prüft sie) */
+try { ['u1', 'u9'].forEach(u => { const k = 'nest_touren_' + u; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"start":true,"liste":true,"essen":true,"ausfluege":true}'); }); } catch (e) {}
 window.supabase = {
   createClient: function () {
     return {

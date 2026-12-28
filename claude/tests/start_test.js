@@ -66,6 +66,8 @@ class FakeQuery {
     if (window.__verzoegerung && this._op==='select') setTimeout(fertig, window.__verzoegerung); else fertig();
   }
 }
+/* Tour-Angebote gelten als gesehen, sonst liegen sie unten über Knöpfen (tour_test.js prüft sie) */
+try { ['u1', 'u9'].forEach(u => { const k = 'nest_touren_' + u; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"start":true,"liste":true,"essen":true,"ausfluege":true}'); }); } catch (e) {}
 window.supabase = { createClient: () => ({
   auth: { onAuthStateChange: cb => { window.__authCb = cb; setTimeout(()=>cb('SIGNED_IN',{user:{id:'u1',email:'j@x.de'}}),0); },
           getUser: async()=>({data:{user:{id:'u1',email:'j@x.de'}}}), signOut: async()=>{} },
@@ -171,11 +173,11 @@ async function neueSeite(browser, opts = {}) {
   const gruppen = () => page.evaluate(() => [...document.querySelectorAll('#tab-einstellungen .settings-group')]
     .map(g => g.dataset.gruppe + (g.open ? ':offen' : '') + (g.classList.contains('settings-group-markiert') ? ':markiert' : '')));
   const erwartet = {
-    start:    ['konto:offen', 'haushalt', 'einkaufsliste', 'zimmer'],
-    liste:    ['konto', 'haushalt', 'einkaufsliste:offen:markiert', 'zimmer'],
-    aufgaben: ['konto', 'haushalt', 'einkaufsliste', 'zimmer:offen:markiert'],
-    pflanzen: ['konto', 'haushalt', 'einkaufsliste', 'zimmer:offen:markiert'],
-    essen:    ['konto:offen', 'haushalt', 'einkaufsliste', 'zimmer']
+    start:    ['konto:offen', 'haushalt', 'einkaufsliste', 'zimmer', 'touren'],
+    liste:    ['konto', 'haushalt', 'einkaufsliste:offen:markiert', 'zimmer', 'touren'],
+    aufgaben: ['konto', 'haushalt', 'einkaufsliste', 'zimmer:offen:markiert', 'touren'],
+    pflanzen: ['konto', 'haushalt', 'einkaufsliste', 'zimmer:offen:markiert', 'touren'],
+    essen:    ['konto:offen', 'haushalt', 'einkaufsliste', 'zimmer', 'touren']
   };
   await page.click('#settings-btn-start'); await page.waitForTimeout(200);
   check('Vom Start: "Mein Konto" offen, nichts markiert', await gruppen(), erwartet.start);

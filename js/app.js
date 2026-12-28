@@ -75,6 +75,9 @@
       const warRezept = typeof rezeptKarte !== 'undefined' && rezeptKarte !== null
         && !(history.state && history.state.rezept);
       if (warRezept) versuche('rezeptKarteAusblenden');
+      // Und für die App-Tour (tour.js)
+      const warTour = versuche('tourLaeuft') && !(history.state && history.state.tour);
+      if (warTour) versuche('tourAusblenden');
       document.getElementById('start-view').style.display = basis === 'start' ? 'flex' : 'none';
       document.getElementById('bereich-kopf').style.display = istBereich ? 'flex' : 'none';
       TAB_IDS.forEach(id => {
@@ -91,7 +94,8 @@
       // zuletzt offenen Pflanze.
       if (ansicht === 'pflanzen') versuche('zeigePflanzenUebersicht');
       // Karte auf- oder zumachen lässt den Bereich darunter, wo er war
-      if (!istKarte && !kamVonKarte && !warVerschieben && !warAusflug && !warRezept) window.scrollTo(0, 0);
+      if (!istKarte && !kamVonKarte && !warVerschieben && !warAusflug && !warRezept && !warTour) window.scrollTo(0, 0);
+      if (!istKarte) versuche('bieteTourAn', basis);
     }
 
 
@@ -136,6 +140,7 @@
       zeigeAnsicht('einstellungen');
       versuche('checkPushStatus');
       versuche('loadNotificationSettings');
+      versuche('renderTouren');
     }
 
     function showSettings() {

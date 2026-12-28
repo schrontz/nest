@@ -125,8 +125,8 @@ function check(label, actual, expected) {
     await page.click('#settings-btn-start');
     await page.waitForTimeout(200);
     const gruppen = await page.$$eval('.settings-group > summary', els => els.map(e => e.textContent.trim()));
-    if (!check('Einstellungs-Gruppen', gruppen, ['Mein Konto', 'Haushalt', 'Einkaufsliste', 'Zimmer'])) failures++;
-    if (!check('Erste Gruppe offen, Rest zu', await page.$$eval('.settings-group', els => els.map(e => e.open)), [true, false, false, false])) failures++;
+    if (!check('Einstellungs-Gruppen', gruppen, ['Mein Konto', 'Haushalt', 'Einkaufsliste', 'Zimmer', 'Touren'])) failures++;
+    if (!check('Erste Gruppe offen, Rest zu', await page.$$eval('.settings-group', els => els.map(e => e.open)), [true, false, false, false, false])) failures++;
 
     // Gruppe aufklappen und Inhalte prüfen
     await page.click('.settings-group:nth-of-type(3) > summary'); // Einkaufsliste
