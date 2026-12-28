@@ -84,7 +84,7 @@ Ohne Token: Dateien mit Zielpfad ausliefern, Jan lädt über die Weboberfläche 
 - 27.12., Bugfix nach Jans Handy-Test: (1) neues `index.html` lief mit alten Skripten aus dem Zwischenspeicher, seitdem `?v=…` (`claude/version.sh`, `version_test.js`). (2) Jans Link kam aus der Google-Suche (`share.google/…`), den kannte Nest nicht.
 - 27.12., Tags in Unterwegs live: Migration `unterwegs_tags` (Spalte `tags`, Drinnen/Draußen aus `wo` übernommen), Fingerprint gleich, Tests `tags_test.js` (44). Nur im Browser geprüft.
 - 27.12., Einrichtung und Einladungslink: gebaut, am 28.12. gepusht, keine Datenbankänderung. Tests `einrichtung_test.js` (45), Anmeldung nachgestellt, mit echtem neuem Konto noch nicht geprüft.
-- 28.12., App-Tour für Einkaufen, Essensplan und Unterwegs gebaut, keine Datenbankänderung. Tests `tour_test.js` (54). Nur im Browser geprüft, Push wartet auf Jans Okay. Die Touren werden auch Jan und seiner Freundin angeboten (sie nutzt bisher fast nur Einkaufen): nachfragen, wie es ankam, bevor Touren für Aufgaben und Pflanzen entstehen.
+- 28.12., App-Tour für Einkaufen, Essensplan und Unterwegs gebaut, keine Datenbankänderung. Tests `tour_test.js` (54). Am 28.12. gepusht, nur im Browser geprüft, Handy-Test steht aus. Die Touren werden auch Jan und seiner Freundin angeboten (sie nutzt bisher fast nur Einkaufen): nachfragen, wie es ankam, bevor Touren für Aufgaben und Pflanzen entstehen.
 
 ## Lehren
 
