@@ -1,5 +1,5 @@
 // Unterwegs: gemeinsame Sammlung von Ausflügen und Restaurants, einplanen, und
-// von Donnerstag bis Sonntag ein Vorschlag auf dem Startbildschirm. Die Namen im
+// ab Montag ein Vorschlag auf dem Startbildschirm. Die Namen im
 // Code stammen aus der Zeit, als es nur Ausflüge gab (Tabelle ausfluege).
 //
 // Tags: Frei benannte Pillen an jeder Idee, getrennt für Ausflüge und
@@ -10,6 +10,11 @@
 // stehen sie am Abend im Essensplan (nur angezeigt, keine Zeile in meal_plan),
 // danach fragt die Liste "Wieder hin?", und mit ❤️ kommen sie nach drei Monaten
 // wieder in die Vorschläge.
+//
+// Zeitlich begrenzt: nur_am (Flohmarkt) oder nur_bis (Ausstellung). Ein fester
+// Termin kündigt sich die Woche davor an und geht in seiner Woche vor, eine
+// Ausstellung rückt an ihren letzten beiden Wochenenden nach vorn. Ungeplant
+// verstrichen heißt "Verpasst".
 //
 // Zustand steckt allein im Datum: ohne Datum = Idee, Datum ab heute = geplant,
 // Datum vorbei = "Waren wir schon". Kein Abhaken nötig, wie beim Froster.
@@ -22,6 +27,8 @@
     let ausflugLustOffen = false;
     let ausflugDazu = false;             // Vorschlag im Doppelpack (Ausflug und Restaurant)
     let ausflugWarenOffen = false;
+    let ausflugVerpasstOffen = false;
+    let ausflugZeit = 'immer';           // Auswahl in der Ideen-Karte: 'immer' | 'am' | 'bis'
     let ausflugKarte = null;             // { art: 'idee' | 'planen', id, dazuId, mapsUrl, datum }
     let ausflugArt = 'ausflug';          // Auswahl in der Ideen-Karte
     let ausflugTags = { ausflug: [], restaurant: [] };   // Auswahl in der Ideen-Karte, je Sorte
@@ -32,6 +39,7 @@
     const ABWECHSLUNG_TAGE = 90;         // ... wenn sie nicht länger her sind
     const AUSFLUG_ARTEN = { ausflug: '🌳 Ausflug', restaurant: '🍽️ Restaurant' };
     const RESTAURANT_WIEDER_TAGE = 90;   // mit ❤️ frühestens dann wieder vorschlagen
+    const LETZTE_CHANCE_WOCHENENDEN = 2; // ab dann rückt eine Ausstellung nach vorn
     const AUSFLUG_TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
     async function loadAusfluege() {
@@ -81,7 +89,49 @@
 
     function restaurantsAm(datum) { return ausfluege.filter(a => istRestaurant(a) && a.datum === datum); }
 
-    const ausflugIdeen = () => ausfluege.filter(a => !a.datum);
+    // --- Zeitlich begrenzt ---
+    const zeitEnde = a => a.nur_am || a.nur_bis || null;
+    const zeitVorbei = a => !!zeitEnde(a) && zeitEnde(a) < datumStr(new Date());
+    const montagVon = datum => ausflugPlus(datum, -((new Date(datum + 'T00:00:00').getDay() + 6) % 7));
+
+    // Wochenenden, die bis zum letzten Tag noch bleiben, das laufende mitgezählt
+    function wochenendenBis(datum) {
+      let n = 0;
+      for (let sa = ausflugPlus(ausflugWoche(), 5); sa <= datum; sa = ausflugPlus(sa, 7)) n++;
+      return n;
+    }
+
+    const letzteChance = a => !!a.nur_bis && !zeitVorbei(a) && wochenendenBis(a.nur_bis) <= LETZTE_CHANCE_WOCHENENDEN;
+
+    // Liegt der Tag weit weg, gehört das Jahr dazu ("Ja" bei "Nächstes Jahr wieder?")
+    function zeitTag(datum) {
+      const fern = Math.abs(new Date(datum + 'T00:00:00') - new Date()) > 183 * 86400000;
+      return ausflugTag(datum) + (fern ? datum.slice(0, 4) : '');
+    }
+
+    function zeitPille(a) {
+      const ende = zeitEnde(a);
+      if (!ende) return '';
+      let text, knapp = false;
+      if (zeitVorbei(a)) text = (a.nur_am ? 'War am ' : 'Ging bis ') + zeitTag(ende);
+      else if (a.nur_am) {
+        knapp = montagVon(ende) === ausflugWoche();
+        text = ende === datumStr(new Date()) ? 'Nur heute' : 'Nur am ' + zeitTag(ende);
+      } else if (letzteChance(a)) {
+        knapp = true;
+        const n = wochenendenBis(ende);
+        text = ende === datumStr(new Date()) ? 'Nur noch heute'
+          : `Bis ${ausflugTag(ende).slice(3)} · ${n === 0 ? 'nur noch diese Woche' : n === 1 ? 'letztes Wochenende' : `noch ${n} Wochenenden`}`;
+      } else text = 'Bis ' + zeitTag(ende);
+      const pruefen = a.zeit_pruefen && !zeitVorbei(a) ? '<span class="ausflug-zeit-pille">Datum prüfen</span>' : '';
+      return `<div class="ausflug-zeit-zeile"><span class="ausflug-zeit-pille${knapp ? ' knapp' : ''}">${text}</span>${pruefen}</div>`;
+    }
+
+    // Befristetes zuerst, das früheste Ende oben. Der Rest bleibt, wie er war.
+    const ausflugIdeen = () => ausfluege.filter(a => !a.datum && !zeitVorbei(a))
+      .sort((a, b) => (zeitEnde(a) || '9999').localeCompare(zeitEnde(b) || '9999'));
+    const ausflugVerpasst = () => ausfluege.filter(a => !a.datum && zeitVorbei(a))
+      .sort((a, b) => zeitEnde(b).localeCompare(zeitEnde(a)));
     const ausflugGeplant = () => ausfluege.filter(a => a.datum && a.datum >= datumStr(new Date()))
       .sort((a, b) => a.datum.localeCompare(b.datum));
     const ausflugWaren = () => ausfluege.filter(a => a.datum && a.datum < datumStr(new Date()))
@@ -100,12 +150,26 @@
     const ausflugArtDerWoche = woche =>
       Math.floor(Date.parse(woche + 'T00:00:00Z') / 604800000) % 2 === 0 ? 'ausflug' : 'restaurant';
 
-    // Alles, was überhaupt vorgeschlagen werden darf: Ideen und Restaurants, die
-    // euch gefallen haben und eine Weile her sind.
+    // Alles, was diese Woche vorgeschlagen werden darf: Ideen und Restaurants, die
+    // euch gefallen haben und eine Weile her sind. Feste Termine nur in ihrer
+    // eigenen Woche, damit "Diese Woche nicht" spätere nicht mit abwinkt.
     function ausflugVorschlagbar() {
       const grenze = ausflugPlus(datumStr(new Date()), -RESTAURANT_WIEDER_TAGE);
-      return ausfluege.filter(a => !a.datum || (istRestaurant(a) && a.fazit === 'ja' && a.datum <= grenze));
+      return ausfluege.filter(a => (!a.datum || (istRestaurant(a) && a.fazit === 'ja' && a.datum <= grenze))
+        && !zeitVorbei(a) && (!a.nur_am || montagVon(a.nur_am) === ausflugWoche()));
     }
+
+    // Feste Termine der nächsten Woche. "Diesmal nicht" merkt sich die Woche des
+    // Termins, deshalb bleibt er auch dann still, wenn sie da ist.
+    function ausflugVorschau() {
+      const naechste = ausflugPlus(ausflugWoche(), 7);
+      return ausfluege.filter(a => !a.datum && a.nur_am && montagVon(a.nur_am) === naechste && a.uebersprungen_woche !== naechste)
+        .sort((a, b) => a.nur_am.localeCompare(b.nur_am));
+    }
+
+    // Gibt es einen Tag, an dem beides geht?
+    const gehtZusammen = (a, b) => (!a.nur_am || !b.nur_am || a.nur_am === b.nur_am)
+      && !(a.nur_am && b.nur_bis && a.nur_am > b.nur_bis) && !(b.nur_am && a.nur_bis && b.nur_am > a.nur_bis);
 
     function ausflugWuerfel(text) {
       let h = 2166136261;
@@ -132,15 +196,17 @@
     }
 
     function ausflugKandidaten() {
-      const heute = new Date().getDay();
-      if (![4, 5, 6, 0].includes(heute)) return [];
-      const woche = ausflugWoche();
-      const samstag = ausflugPlus(woche, 5), sonntag = ausflugPlus(woche, 6);
-      if (ausfluege.some(a => a.datum === samstag || a.datum === sonntag)) return [];
+      const woche = ausflugWoche(), sonntag = ausflugPlus(woche, 6);
+      // Eine Sache pro Woche reicht. Nur ein fester Termin meldet sich trotzdem,
+      // solange sein Tag noch frei ist: Der kommt so schnell nicht wieder.
+      const belegt = new Set(ausfluege.map(a => a.datum).filter(d => d && d >= woche && d <= sonntag));
       const dran = ausflugArtDerWoche(woche) === 'restaurant';
       const rang = ausflugRang(woche);
-      return ausflugVorschlagbar().filter(a => a.uebersprungen_woche !== woche)
-        .sort((a, b) => (istRestaurant(b) === dran) - (istRestaurant(a) === dran)
+      const stufe = a => a.nur_am ? 0 : letzteChance(a) ? 1 : istRestaurant(a) === dran ? 2 : 3;
+      return ausflugVorschlagbar()
+        .filter(a => a.uebersprungen_woche !== woche && (!belegt.size || (a.nur_am && !belegt.has(a.nur_am))))
+        .sort((a, b) => stufe(a) - stufe(b)
+          || (stufe(a) < 2 ? zeitEnde(a).localeCompare(zeitEnde(b)) : 0)
           || rang(a) - rang(b));
     }
 
@@ -151,7 +217,31 @@
       ].filter(Boolean).join(' · ');
     }
 
+    function renderVorschau() {
+      const el = document.getElementById('start-vorschau');
+      if (!el) return;
+      el.innerHTML = ausflugVorschau().map(a => `
+        <div class="start-vorschau" data-id="${a.id}">
+          <small>Nächste Woche, nur an einem Tag</small>
+          <b>${istRestaurant(a) ? '🍽️' : '📅'} ${ausflugTag(a.nur_am)}: ${escapeHtml(a.name)}</b>
+          ${a.zeit_pruefen ? '<div class="ausflug-zeit-zeile"><span class="ausflug-zeit-pille">Datum prüfen</span></div>' : ''}
+          <div class="ausflug-pillen">
+            <button type="button" class="ausflug-pille aktiv" onclick="oeffneAusflugPlanen('${a.id}')">Vormerken</button>
+            <button type="button" class="ausflug-pille" onclick="winkeTerminAb('${a.id}')">Diesmal nicht</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function winkeTerminAb(id) {
+      const a = ausfluege.find(x => x.id === id);
+      if (!a || !a.nur_am) return;
+      const { error } = await client.from('ausfluege').update({ uebersprungen_woche: montagVon(a.nur_am) }).eq('id', id);
+      if (error) { console.error("Fehler beim Abwinken:", error); alert("Fehler: " + error.message); return; }
+      loadAusfluege();
+    }
+
     function vorschlagAusflug() {
+      renderVorschau();
       const el = document.getElementById('start-ausflug');
       if (!el) return;
       const alle = ausflugKandidaten();
@@ -162,10 +252,11 @@
       const a = kandidaten[0];
       el.style.display = a ? 'block' : 'none';
       if (!a) { el.innerHTML = ''; return; }
-      const partner = alle.find(k => istRestaurant(k) !== istRestaurant(a));
+      const partner = alle.find(k => istRestaurant(k) !== istRestaurant(a) && gehtZusammen(a, k));
       const b = ausflugDazu ? partner : null;
       const block = x => `
         <b>${istRestaurant(x) ? '🍽️ ' : ''}${escapeHtml(x.name)}</b>
+        ${zeitPille(x)}
         <small>${escapeHtml(ausflugUnterzeile(x))}</small>
         ${tagZeile(x)}
         ${x.notiz ? `<p class="ausflug-notiz">${ausflugNotiz(x.notiz)}</p>` : ''}`;
@@ -173,8 +264,12 @@
       const reihe = b ? [a, b].sort((x, y) => istRestaurant(x) - istRestaurant(y)) : [a];
       const andere = ausflugLust ? kandidaten.length > 1 : alle.length > (b ? 2 : 1);
       const was = partner && (istRestaurant(partner) ? 'Restaurant' : 'Ausflug');
+      const fest = a.nur_am || (b && b.nur_am);
+      const kopf = b ? (fest ? `Euer Plan für ${ausflugTag(fest)}` : 'Euer Plan fürs Wochenende')
+        : a.nur_am ? 'Nur diese Woche' : letzteChance(a) ? 'Letzte Chance'
+        : istRestaurant(a) ? 'Diese Woche: mal essen gehen?' : 'Idee fürs Wochenende';
       el.innerHTML = `
-        <small>${b ? 'Euer Plan fürs Wochenende' : (istRestaurant(a) ? 'Diese Woche: mal essen gehen?' : 'Idee fürs Wochenende')}</small>
+        <small>${kopf}</small>
         ${reihe.map(block).join('<small class="ausflug-danach">und danach</small>')}
         <div class="ausflug-pillen">
           <button type="button" class="ausflug-pille aktiv" onclick="oeffneAusflugPlanen('${a.id}'${b ? `, '${b.id}'` : ''})">Machen wir</button>
@@ -266,26 +361,32 @@
     }
 
     function renderAusflug(a, art) {
-      const zeile = [art !== 'idee' ? ausflugTag(a.datum) : null, istRestaurant(a) ? AUSFLUG_ARTEN.restaurant : null].filter(Boolean).join(' · ');
+      const zeile = [art === 'geplant' || art === 'waren' ? ausflugTag(a.datum) : null, istRestaurant(a) ? AUSFLUG_ARTEN.restaurant : null].filter(Boolean).join(' · ');
       const link = (url, text) => `<a class="ausflug-aktion" href="${escapeHtml(url)}" target="_blank" rel="noopener">${text}</a>`;
       const knopf = (aufruf, text) => `<button type="button" class="ausflug-aktion" onclick="${aufruf}">${text}</button>`;
       let aktionen = '';
       if (art === 'idee') aktionen = link(ausflugKartenLink(a), '📍 Karte') + knopf(`oeffneAusflugPlanen('${a.id}')`, '📅 Planen');
       if (art === 'geplant') aktionen = link(ausflugKartenLink(a), '📍 Karte') + knopf(`oeffneAusflugPlanen('${a.id}')`, '📅 Ändern')
         + link(ausflugKalenderLink(a), '↗ Google Kalender');
-      if (art === 'waren') aktionen = knopf(`setzeAusflugDatum('${a.id}', null)`, '↩ Wieder zu den Ideen');
+      // Was es nicht mehr gibt, kann nicht zurück zu den Ideen
+      if (art === 'waren' && !zeitVorbei(a)) aktionen = knopf(`setzeAusflugDatum('${a.id}', null)`, '↩ Wieder zu den Ideen');
       const fazit = (wert, text) => `<button type="button" class="ausflug-pille${a.fazit === wert ? ' aktiv' : ''}"
         aria-pressed="${a.fazit === wert}" onclick="setzeAusflugFazit('${a.id}', '${wert}')">${text}</button>`;
-      const nochmal = art === 'waren' && istRestaurant(a)
+      const jahr = (art === 'waren' || art === 'verpasst') && zeitVorbei(a)
+        ? `<div class="ausflug-fazit"><span>Nächstes Jahr wieder?</span>
+            <button type="button" class="ausflug-pille" onclick="naechstesJahrWieder('${a.id}')">🔁 Ja</button>
+            ${art === 'verpasst' ? `<button type="button" class="ausflug-pille" onclick="loescheAusflugIdee('${a.id}')">🗑 Weg damit</button>` : ''}</div>` : '';
+      const nochmal = art === 'waren' && istRestaurant(a) && !zeitVorbei(a)
         ? `<div class="ausflug-fazit"><span>Wieder hin?</span>${fazit('ja', '❤️ Ja')}${fazit('nein', '👋 Nein')}</div>` : '';
       return `
         <div class="ausflug" data-id="${a.id}">
           <button type="button" class="ausflug-name" onclick="oeffneAusflugIdee('${a.id}')">${escapeHtml(a.name)}</button>
           ${zeile ? `<small>${zeile}</small>` : ''}
+          ${art === 'idee' || art === 'verpasst' || (art === 'geplant' && a.zeit_pruefen) ? zeitPille(a) : ''}
           ${tagZeile(a)}
           ${a.notiz ? `<p class="ausflug-notiz">${ausflugNotiz(a.notiz)}</p>` : ''}
-          ${nochmal}
-          <div class="ausflug-aktionen">${aktionen}</div>
+          ${nochmal}${jahr}
+          ${aktionen ? `<div class="ausflug-aktionen">${aktionen}</div>` : ''}
         </div>`;
     }
 
@@ -314,6 +415,11 @@
       } else {
         html += '<p class="ausflug-leer">Noch keine Ideen. Was wolltet ihr schon immer mal machen?</p>';
       }
+      const verpasst = ausflugVerpasst();
+      if (verpasst.length) {
+        html += `<button type="button" class="ausflug-waren" data-was="verpasst" aria-expanded="${ausflugVerpasstOffen}" onclick="toggleAusflugVerpasst()">Verpasst (${verpasst.length}) ${ausflugVerpasstOffen ? '▴' : '▾'}</button>`;
+        if (ausflugVerpasstOffen) html += verpasst.map(a => renderAusflug(a, 'verpasst')).join('');
+      }
       if (waren.length) {
         html += `<button type="button" class="ausflug-waren" aria-expanded="${ausflugWarenOffen}" onclick="toggleAusflugWaren()">Waren wir schon (${waren.length}) ${ausflugWarenOffen ? '▴' : '▾'}</button>`;
         if (ausflugWarenOffen) html += waren.map(a => renderAusflug(a, 'waren')).join('');
@@ -323,12 +429,26 @@
 
     function setzeAusflugFilter(wert) { ausflugFilter = wert; ausflugTagFilter = null; renderAusfluege(); }
     function setzeAusflugTagFilter(tag) { ausflugTagFilter = ausflugTagFilter === tag ? null : tag; renderAusfluege(); }
+    function toggleAusflugVerpasst() { ausflugVerpasstOffen = !ausflugVerpasstOffen; renderAusfluege(); }
     function toggleAusflugWaren() { ausflugWarenOffen = !ausflugWarenOffen; renderAusfluege(); }
 
     // --- Schwebende Karte: Idee eintragen/bearbeiten oder einplanen ---------
     //
     // Eigener Verlaufs-Eintrag { ausflug: true }, damit die Zurück-Taste nur
     // die Karte schließt. Sie schwebt über dem Bereich oder dem Start.
+
+    // Genau 52 Wochen später, dann bleibt es derselbe Wochentag. Ob der
+    // Veranstalter das auch so sieht, weiß Nest nicht, deshalb "Datum prüfen".
+    async function naechstesJahrWieder(id) {
+      const a = ausfluege.find(x => x.id === id);
+      if (!a || !zeitVorbei(a)) return;
+      let neu = zeitEnde(a);
+      while (neu < datumStr(new Date())) neu = ausflugPlus(neu, 364);
+      const { error } = await client.from('ausfluege')
+        .update({ [a.nur_am ? 'nur_am' : 'nur_bis']: neu, datum: null, fazit: null, uebersprungen_woche: null, zeit_pruefen: true }).eq('id', id);
+      if (error) { console.error("Fehler beim Übernehmen ins nächste Jahr:", error); document.getElementById('ausfluege-status').textContent = "Fehler: " + error.message; return; }
+      loadAusfluege();
+    }
 
     // Ein zweiter Tipp auf dieselbe Antwort nimmt sie zurück
     async function setzeAusflugFazit(id, wert) {
@@ -362,7 +482,12 @@
       else ausflugKarteAusblenden();
     }
 
-    function ausflugKarteFehler(text) { document.getElementById('ausflug-karte-status').textContent = text; }
+    // Steht unter dem Knopf, auf kleinen Handys also gern unter dem Rand
+    function ausflugKarteFehler(text) {
+      const el = document.getElementById('ausflug-karte-status');
+      el.textContent = text;
+      if (text) el.scrollIntoView({ block: 'nearest' });
+    }
 
     // ohneTastatur: aus Google Maps geteilt, da gibt es erst einmal nichts zu tippen
     function oeffneAusflugIdee(id, ohneTastatur) {
@@ -377,6 +502,11 @@
       ausflugTags = { ausflug: [], restaurant: [] };
       if (a) ausflugTags[istRestaurant(a) ? 'restaurant' : 'ausflug'] = [...(a.tags || [])];
       else if (ausflugTagFilter && ausflugFilter !== 'alle') ausflugTags[ausflugFilter] = [ausflugTagFilter];
+      const zeitFeld = document.getElementById('ausflug-zeit-datum');
+      zeitFeld.value = (a && zeitEnde(a)) || '';
+      zeitFeld.min = a && zeitVorbei(a) ? '' : datumStr(new Date());
+      waehleAusflugZeit(a && a.nur_am ? 'am' : a && a.nur_bis ? 'bis' : 'immer');
+      document.getElementById('ausflug-zeit-pruefen').style.display = a && a.zeit_pruefen ? 'block' : 'none';
       zeigeTagFeld(false);
       document.getElementById('ausflug-maps-feld').style.display = 'none';
       document.getElementById('ausflug-maps-status').textContent = a && a.maps_url ? '📍 Mit Google Maps verknüpft' : '';
@@ -384,6 +514,16 @@
       ausflugKarte.mapsUrl = a ? a.maps_url || null : null;
       waehleAusflugArt(a ? a.art || 'ausflug' : (ausflugFilter === 'restaurant' ? 'restaurant' : 'ausflug'));
       if (!a && !ohneTastatur) document.getElementById('ausflug-name').focus();
+    }
+
+    // Das Datum bleibt beim Umschalten stehen, falls man sich vertippt hat
+    function waehleAusflugZeit(wert) {
+      ausflugZeit = wert;
+      document.querySelectorAll('#ausflug-zeit .ausflug-pille').forEach(b => {
+        b.classList.toggle('aktiv', b.dataset.wert === wert);
+        b.setAttribute('aria-pressed', b.dataset.wert === wert);
+      });
+      document.getElementById('ausflug-zeit-feld').style.display = wert === 'immer' ? 'none' : 'block';
     }
 
     // vonHand: ein Tipp, den die Maps-Übernahme nicht mehr überstimmen darf
@@ -454,6 +594,17 @@
       if (ausflugKarte && ausflugKarte.laedt) { await ausflugKarte.laedt; if (!ausflugKarte) return; }
       const name = document.getElementById('ausflug-name').value.trim();
       if (!name) { ausflugKarteFehler('Bitte einen Namen eintragen.'); return; }
+      const id = ausflugKarte && ausflugKarte.id;
+      const bisher = id ? ausfluege.find(x => x.id === id) : null;
+      const heute = datumStr(new Date());
+      const zeit = ausflugZeit === 'immer' ? null : document.getElementById('ausflug-zeit-datum').value;
+      if (zeit === '') { ausflugKarteFehler(ausflugZeit === 'am' ? 'An welchem Tag ist das?' : 'Bis wann geht das?'); return; }
+      const nurAm = ausflugZeit === 'am' ? zeit : null, nurBis = ausflugZeit === 'bis' ? zeit : null;
+      // Verpasstes und Vergangenes darf man bearbeiten, ohne das alte Datum anzufassen
+      const unveraendert = !!bisher && (bisher.nur_am || null) === nurAm && (bisher.nur_bis || null) === nurBis;
+      if (zeit && zeit < heute && !unveraendert) { ausflugKarteFehler('Das Datum liegt in der Vergangenheit.'); return; }
+      const geplant = bisher && bisher.datum && bisher.datum >= heute ? bisher.datum : null;
+      if (geplant && nurBis && geplant > nurBis) { ausflugKarteFehler(`Ihr habt es für ${ausflugTag(geplant)} geplant, das wäre danach.`); return; }
       legeTagAn();   // getippt, aber nicht mehr auf "Anlegen" gedrückt
       const felder = {
         name,
@@ -461,17 +612,22 @@
         notiz: document.getElementById('ausflug-notiz').value.trim() || null,
         art: ausflugArt,
         tags: ausflugTags[ausflugArt],
-        maps_url: (ausflugKarte && ausflugKarte.mapsUrl) || null
+        maps_url: (ausflugKarte && ausflugKarte.mapsUrl) || null,
+        nur_am: nurAm,
+        nur_bis: nurBis,
+        zeit_pruefen: false   // die Karte zeigt das Datum und fragt danach, Speichern bestätigt es
       };
-      const id = ausflugKarte && ausflugKarte.id;
+      // Der Flohmarkt ist verlegt: Der Plan zieht mit
+      if (geplant && nurAm && geplant !== nurAm) felder.datum = nurAm;
       let ergebnis;
       if (id) {
         ergebnis = await client.from('ausfluege').update(felder).eq('id', id);
       } else {
         // Habt ihr diese Woche schon abgewinkt, soll eine neue Idee den
         // Vorschlag nicht wieder hervorholen.
-        const ideen = ausflugIdeen(), woche = ausflugWoche();
-        const abgewinkt = ideen.length > 0 && ideen.every(a => a.uebersprungen_woche === woche);
+        // Außer sie geht nur an einem bestimmten Tag.
+        const ideen = ausflugVorschlagbar(), woche = ausflugWoche();
+        const abgewinkt = !nurAm && ideen.length > 0 && ideen.every(a => a.uebersprungen_woche === woche);
         ergebnis = await client.from('ausfluege').insert({
           ...felder, household_id: currentHouseholdId, created_by: currentSession.user.id,
           uebersprungen_woche: abgewinkt ? woche : null
@@ -491,36 +647,56 @@
       loadAusfluege();
     }
 
-    // Vorgeschlagen werden die nächsten beiden Wochenend-Tage ab heute.
-    function ausflugTageVorschlaege() {
+    async function loescheAusflugIdee(id) {
+      const a = ausfluege.find(x => x.id === id);
+      if (!a || !confirm(`„${a.name}“ wirklich löschen?`)) return;
+      const { error } = await client.from('ausfluege').delete().eq('id', id);
+      if (error) { document.getElementById('ausfluege-status').textContent = "Fehler: " + error.message; return; }
+      loadAusfluege();
+    }
+
+    // Vorgeschlagen werden die nächsten beiden Wochenend-Tage ab heute. Ist
+    // vorher Schluss, die letzten Tage, die noch gehen.
+    function ausflugTageVorschlaege(bis) {
       const heute = datumStr(new Date());
       const tage = [];
       for (let i = 0; tage.length < 2; i++) {
         const t = ausflugPlus(heute, i);
+        if (bis && t > bis) break;
         if ([0, 6].includes(new Date(t + 'T00:00:00').getDay())) tage.push(t);
       }
+      if (!tage.length) [ausflugPlus(bis, -1), bis].forEach(t => { if (t >= heute) tage.push(t); });
       return tage;
     }
 
-    // dazuId: zweiter Teil aus dem Doppelpack, bekommt denselben Tag
+    // dazuId: zweiter Teil aus dem Doppelpack, bekommt denselben Tag.
+    // Geht es nur an einem Tag, gibt es nichts zu wählen: direkt einplanen. Ist
+    // das schon passiert, zeigt die Karte den Tag und den Weg zurück.
     function oeffneAusflugPlanen(id, dazuId) {
       const a = ausfluege.find(x => x.id === id);
       const b = dazuId ? ausfluege.find(x => x.id === dazuId) : null;
       if (!a) return;
       const heute = datumStr(new Date());
       const termin = a.datum && a.datum >= heute ? a.datum : null;   // ein alter Besuch zählt nicht
-      const tage = ausflugTageVorschlaege();
+      const fest = a.nur_am || (b && b.nur_am) || null;
+      if (fest && termin !== fest) { planeAm([a.id, b && b.id].filter(Boolean), fest); return; }
+      const bis = [a.nur_bis, b && b.nur_bis].filter(Boolean).sort()[0] || null;
+      const tage = fest ? [fest] : ausflugTageVorschlaege(bis);
       const eigener = termin && !tage.includes(termin) ? termin : '';
-      document.getElementById('ausflug-karte-titel').textContent = 'Wann geht’s los?';
+      document.getElementById('ausflug-karte-titel').textContent = fest ? 'Steht im Plan' : 'Wann geht’s los?';
       document.getElementById('ausflug-planen-name').textContent = b ? `${a.name} und ${b.name}` : a.name;
       document.getElementById('ausflug-tage').innerHTML = tage.map(t =>
         `<button type="button" class="ausflug-pille" data-datum="${t}" onclick="waehleAusflugDatum('${t}')">${t === heute ? 'Heute' : ausflugTag(t)}</button>`).join('');
       const feld = document.getElementById('ausflug-datum');
       feld.min = heute;
+      feld.max = bis || '';
       feld.value = eigener;
+      document.getElementById('ausflug-planen-zeit').textContent = bis ? `Geht nur bis ${zeitTag(bis)}` : fest ? 'Geht nur an diesem Tag.' : '';
+      ['ausflug-datum-label', 'ausflug-datum', 'ausflug-planen-los'].forEach(x => { document.getElementById(x).style.display = fest ? 'none' : ''; });
       document.getElementById('ausflug-termin-weg').style.display = termin ? 'block' : 'none';
       zeigeAusflugKarte('planen', id);
       ausflugKarte.dazuId = b ? b.id : null;
+      ausflugKarte.bis = bis;
       waehleAusflugDatum(termin || tage[0]);
     }
 
@@ -539,16 +715,22 @@
     async function planeAusflug() {
       if (!ausflugKarte) return;
       if (ausflugKarte.datum < datumStr(new Date())) { ausflugKarteFehler('Das Datum liegt in der Vergangenheit.'); return; }
-      const { id, dazuId, datum } = ausflugKarte;
-      const ids = [id, dazuId].filter(Boolean);
+      const { id, dazuId, datum, bis } = ausflugKarte;
+      if (bis && datum > bis) { ausflugKarteFehler(`Das geht nur bis ${zeitTag(bis)}`); return; }
+      if (!await planeAm([id, dazuId].filter(Boolean), datum)) ausflugKarteFehler('Dann such einen anderen Tag aus.');
+    }
+
+    // false = der Abend im Essensplan soll bleiben, wie er ist
+    async function planeAm(ids, datum) {
       const lokal = ausfluege.find(a => ids.includes(a.id) && istRestaurant(a) && a.datum !== datum);
       const ersetzt = lokal ? await abendImEssensplan(lokal, datum) : [];
-      if (!ersetzt) { ausflugKarteFehler('Dann such einen anderen Tag aus.'); return; }
+      if (!ersetzt) return false;
       if (await setzeAusflugDatum(ids, datum) && ersetzt.length) {
         const { error } = await client.from('meal_plan').delete().in('id', ersetzt);
         if (error) console.error("Fehler beim Aufräumen im Essensplan:", error);
         versuche('loadMealPlan');
       }
+      return true;
     }
 
     // Steht an dem Abend schon etwas im Essensplan? Nie still ersetzen. Gibt die

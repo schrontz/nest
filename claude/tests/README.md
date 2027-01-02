@@ -8,7 +8,7 @@ cp /tmp/nest/claude/tests/* /tmp/
 cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy | tail -1)"; done
 ```
 
-- Playwright liegt global unter `/home/claude/.npm-global/lib/node_modules/playwright`, Chromium unter `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`. Ändert sich die Umgebung, Pfad in allen Suiten per `sed` anpassen.
+- Playwright liegt global unter `/home/claude/.npm-global/lib/node_modules/playwright`, Chromium unter `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` (am 02.01.2027 lag es unter `chromium-1243/chrome-linux64/chrome`; ohne Anpassung stürzen die Suiten ab und zählen trotzdem 0 `FAIL`, also auf „BESTANDEN“ achten). Ändert sich die Umgebung, Pfad in allen Suiten per `sed` anpassen.
 - Erwartung: Jede Suite endet mit „ALLE TESTS BESTANDEN“ bzw. „Alles grün“.
 - **Bekanntes Rauschen:** `full_test` (2) und `bild_test` (1) zählen `ERR_NAME_NOT_RESOLVED` als JS-Fehler, weil die Sandbox Schriften/CDN nicht lädt. Seit 11.10. meldet `full_test` zusätzlich einen Überlauf auf dem Startbildschirm bei 375 px (Knopf ragt 7 px heraus) — mit altem Code identisch, also vorbestehend, im Backlog notiert. Echte Fehler stehen als Zeilen mit `FAIL` da: `node x_test.js | grep -c '^FAIL'` muss 0 sein.
 - Die Supabase-Attrappen stecken in den Suiten selbst (`STUB` in `essen_test.js` wird von `essen_pool_test.js` und `froster_test.js` mitbenutzt, `render_test.js` von `full_test`, `bild_test`, `bild_fix_test`). Neue Abfrage-Methoden im Client (zuletzt `limit`, `in`) müssen dort ergänzt werden.
@@ -22,6 +22,7 @@ cd /tmp && for t in *_test.js; do echo "$t: $(node $t 2>&1 | grep -v agent-proxy
 - `unterwegs_test.js` prüft Restaurants neben den Ausflügen: Vorschlag im Wechsel, Doppelpack, Anzeige im Essensplan, „Wieder hin?“, Teilen und Einfügen aus Google Maps. Läuft über einen kleinen Webserver, dafür `no_proxy=127.0.0.1` setzen.
 - `maps_link_test.ts` prüft die Server-Funktion ohne Server: `node --experimental-strip-types claude/tests/maps_link_test.ts`.
 - `tags_test.js` prüft die Tags in Unterwegs: anlegen, filtern, „Worauf habt ihr Lust?“, Abwechslung beim Vorschlag.
+- `termine_test.js` prüft zeitlich begrenzte Ideen in Unterwegs (Flohmarkt, Ausstellung): Vorwarnung, Vordrängeln, letzte Chance, Eintragen, Verpasst, „Nächstes Jahr wieder?“.
 - `einrichtung_test.js` prüft den Weg vom neuen Konto in die App: ganz neu, per Einladungslink, Abbrüche, Startbildschirm-Hinweis. Braucht `no_proxy=127.0.0.1`.
 - `tour_test.js` prüft die App-Tour: Angebot, jeder Schritt sitzt auf seinem Ziel, Zurück-Taste, Einstellungen, leerer Haushalt, und dass jedes Ziel existiert.
 - `version_test.js` prüft, dass `index.html` alle Dateien mit der passenden Kennung einbindet (`claude/version.sh`).

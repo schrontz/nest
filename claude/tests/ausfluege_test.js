@@ -65,7 +65,7 @@ function check(label, actual, expected) {
   const wochen = new Set();
   for (const t of ['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28', '2027-02-04', '2027-02-11']) { p = await seite(VOLL, t + 'T10:00:00'); wochen.add(await vorschlag(p)); await p.close(); }
   check('Über sechs Wochen wechselt der Vorschlag', wochen.size > 1, true);
-  p = await seite(VOLL, '2027-01-06T10:00:00'); check('Mittwoch: kein Vorschlag', await vorschlag(p), null); await p.close();
+  p = await seite(VOLL, '2027-01-04T10:00:00'); check('Montag: schon ein Vorschlag, derselbe wie am Donnerstag', await vorschlag(p), erster); await p.close();
   p = await seite(VOLL, '2027-01-10T10:00:00'); check('Sonntag: noch Vorschlag', (await vorschlag(p)) !== null, true); await p.close();
   p = await seite([...VOLL, a('g', 'Sauna', { datum: '2027-01-09' })]);
   check('Wochenende schon verplant: kein Vorschlag', await vorschlag(p), null);

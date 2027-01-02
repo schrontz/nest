@@ -92,7 +92,7 @@ function check(label, actual, expected) {
   check('Essensplan mit Gericht', await durchlauf(p, 'Essensplan', 'essen'), ['Was gibt es heute?', 'Ein Tipp aufs Gericht', 'Was liegt im Froster?']);
   await p.goBack(); await w(p);
   await p.click('#kachel-ausfluege'); await w(p); await p.getByText('Zeig mal').click();
-  check('Unterwegs komplett', await durchlauf(p, 'Unterwegs', 'unterwegs'), ['Ideen sammeln', 'Das Passende finden', 'Aus der Idee wird ein Plan', 'Vorschlag fürs Wochenende']);
+  check('Unterwegs komplett', await durchlauf(p, 'Unterwegs', 'unterwegs'), ['Ideen sammeln', 'Das Passende finden', 'Aus der Idee wird ein Plan', 'Jede Woche ein Vorschlag']);
   check('Alles gemerkt', await gezeigt(p), ['ausfluege', 'essen', 'liste', 'start']);
   await p.goBack(); await w(p);
   await p.click('#kachel-aufgaben'); await w(p);
@@ -134,7 +134,7 @@ function check(label, actual, expected) {
   await p.goBack(); await w(p); await p.click('#kachel-essen'); await w(p); await p.getByText('Zeig mal').click();
   check('Essensplan leer', await durchlauf(p, 'Essensplan leer'), ['Was gibt es heute?', 'Was liegt im Froster?', 'Woche wechseln']);
   await p.goBack(); await w(p); await p.click('#kachel-ausfluege'); await w(p); await p.getByText('Zeig mal').click();
-  check('Unterwegs leer', await durchlauf(p, 'Unterwegs leer'), ['Ideen sammeln', 'Vorschlag fürs Wochenende']);
+  check('Unterwegs leer', await durchlauf(p, 'Unterwegs leer'), ['Ideen sammeln', 'Jede Woche ein Vorschlag']);
   await p.close();
 
   console.log('=== Alle Ziele ===');

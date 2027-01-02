@@ -2072,6 +2072,19 @@ body.karte-offen { overflow: hidden; }
   text-align: left;
 }
 
+/* ---------- Unterwegs: zeitlich begrenzt ---------- */
+.ausflug-zeit-zeile { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.2rem 0 0.15rem; }
+.ausflug-zeit-pille { max-width: 100%; padding: 0.14rem 0.55rem; border-radius: 999px; background: #fdf0d9; color: #85550f; font-size: 0.78rem; font-weight: 700; }
+.ausflug-zeit-pille.knapp { background: #fbe0d8; color: #a03d28; }
+.start-vorschau { margin: 0 0 0.6rem; padding: 0.7rem 0.9rem; border-radius: 14px; background: #fdf6e8; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+.start-vorschau small { display: block; color: #75602f; font-size: 0.82rem; }
+.start-vorschau b { display: block; margin: 0.1rem 0; overflow-wrap: anywhere; hyphens: auto; }
+.start-vorschau .ausflug-pillen { margin: 0.5rem 0 0; }
+#ausflug-zeit-datum { width: 100%; box-sizing: border-box; }
+#ausflug-zeit-pruefen { margin: -0.3rem 0 0.7rem; font-size: 0.84rem; }
+#ausflug-planen-zeit:empty { display: none; }
+#ausflug-karte-status { scroll-margin-bottom: 1rem; }
+
 /* ---------- Einrichtung für neue Konten (einrichtung.js) ---------- */
 body.einrichtung-offen > h1 { display: none; }
 #onboarding-view { max-width: 26rem; margin: 0 auto; }

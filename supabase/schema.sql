@@ -301,6 +301,9 @@ create table if not exists public.ausfluege (
   maps_url text,
   fazit text,
   tags text[] default '{}'::text[] not null,
+  nur_am date,
+  nur_bis date,
+  zeit_pruefen boolean default false not null,
   constraint ausfluege_pkey primary key (id),
   constraint ausfluege_household_id_fkey foreign key (household_id) references public.households(id) on delete cascade,
   constraint ausfluege_created_by_fkey foreign key (created_by) references auth.users(id) on delete set null,
@@ -309,7 +312,8 @@ create table if not exists public.ausfluege (
   constraint ausfluege_art_check check ((art = any (array['ausflug'::text, 'restaurant'::text]))),
   constraint ausfluege_maps_url_check check ((maps_url ~ '^https://'::text)),
   constraint ausfluege_fazit_check check ((fazit = any (array['ja'::text, 'nein'::text]))),
-  constraint ausfluege_tags_check check ((cardinality(tags) <= 20))
+  constraint ausfluege_tags_check check ((cardinality(tags) <= 20)),
+  constraint ausfluege_zeit_check check (((nur_am is null) or (nur_bis is null)))
 );
 
 comment on table public.ausfluege is
@@ -319,7 +323,9 @@ comment on table public.ausfluege is
   'Essensplan am Abend an, ohne eigene Zeile in meal_plan. '
   'fazit (nur Restaurants) = "Wieder hin?": ja kommt nach drei Monaten wieder in die Vorschlaege. '
   'tags sind frei benannt, je art getrennt; es gibt keine eigene Tabelle, ein unbenutzter Tag ist einfach weg. '
-  'wo ist seit den Tags unbenutzt (Drinnen/Draussen sind jetzt Tags).';
+  'wo ist seit den Tags unbenutzt (Drinnen/Draussen sind jetzt Tags). '
+  'nur_am (Flohmarkt) und nur_bis (Ausstellung) begrenzen eine Idee zeitlich, hoechstens eins von beiden. '
+  'zeit_pruefen = Datum aus dem Vorjahr uebernommen, noch nicht bestaetigt.';
 
 create table if not exists public.push_subscriptions (
   id uuid default gen_random_uuid() not null,

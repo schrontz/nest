@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Nest</title>
-  <link rel="stylesheet" href="style.css?v=a8971e4e">
+  <link rel="stylesheet" href="style.css?v=7122f5e3">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="favicon.png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -122,6 +122,7 @@
         <button type="button" class="rund-knopf" id="settings-btn-start" onclick="showSettings()" aria-label="Einstellungen">⚙</button>
       </div>
       <div id="start-hinweis" class="start-hinweis" style="display:none;" role="status"></div>
+      <div id="start-vorschau"></div>
       <div id="start-ausflug" class="start-ausflug" style="display:none;"></div>
       <div class="kachel-raster">
 
@@ -378,6 +379,16 @@
           </div>
           <label class="feld-label" for="ausflug-name">Name</label>
           <input type="text" id="ausflug-name" placeholder="z.B. Palmengarten" autocomplete="off">
+          <span class="feld-label" id="ausflug-zeit-label">Wann geht das?</span>
+          <div id="ausflug-zeit" class="ausflug-pillen" role="group" aria-labelledby="ausflug-zeit-label">
+            <button type="button" class="ausflug-pille" data-wert="immer" onclick="waehleAusflugZeit('immer')">Immer</button>
+            <button type="button" class="ausflug-pille" data-wert="am" onclick="waehleAusflugZeit('am')">Nur am</button>
+            <button type="button" class="ausflug-pille" data-wert="bis" onclick="waehleAusflugZeit('bis')">Nur bis</button>
+          </div>
+          <div id="ausflug-zeit-feld" style="display:none;">
+            <input type="date" id="ausflug-zeit-datum" aria-label="Datum">
+            <p id="ausflug-zeit-pruefen" class="store-address">Aus dem Vorjahr übernommen. Stimmt das Datum? Speichern bestätigt es.</p>
+          </div>
           <label class="feld-label" for="ausflug-adresse">Adresse (optional)</label>
           <input type="text" id="ausflug-adresse" placeholder="Straße, Ort" autocomplete="off">
           <span class="feld-label" id="ausflug-tags-label">Tags</span>
@@ -397,8 +408,9 @@
         </div>
         <div id="ausflug-form-planen">
           <p id="ausflug-planen-name" class="karte-unterzeile"></p>
+          <p id="ausflug-planen-zeit" class="store-address"></p>
           <div id="ausflug-tage" class="ausflug-pillen"></div>
-          <label class="feld-label" for="ausflug-datum">Anderer Tag</label>
+          <label class="feld-label" id="ausflug-datum-label" for="ausflug-datum">Anderer Tag</label>
           <input type="date" id="ausflug-datum" onchange="waehleAusflugDatum(this.value)">
           <button type="button" id="ausflug-planen-los" class="karte-knopf" onclick="planeAusflug()">Einplanen</button>
           <button type="button" id="ausflug-termin-weg" class="karte-knopf-umriss" onclick="setzeAusflugDatum(ausflugKarte.id, null)">Doch nicht, zurück zu den Ideen</button>
@@ -598,23 +610,23 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Reihenfolge ist wichtig: basis.js legt den Supabase-Client an,
        app.js startet die App und muss deshalb zuletzt kommen. -->
-  <script src="js/basis.js?v=a8971e4e"></script>
-  <script src="js/bilder.js?v=a8971e4e"></script>
-  <script src="js/auth.js?v=a8971e4e"></script>
-  <script src="js/einrichtung.js?v=a8971e4e"></script>
-  <script src="js/haushalt.js?v=a8971e4e"></script>
-  <script src="js/liste.js?v=a8971e4e"></script>
-  <script src="js/artikel.js?v=a8971e4e"></script>
-  <script src="js/aufgaben.js?v=a8971e4e"></script>
-  <script src="js/pflanzen.js?v=a8971e4e"></script>
-  <script src="js/essen.js?v=a8971e4e"></script>
-  <script src="js/rezepte.js?v=a8971e4e"></script>
-  <script src="js/ausfluege.js?v=a8971e4e"></script>
-  <script src="js/maps.js?v=a8971e4e"></script>
-  <script src="js/start.js?v=a8971e4e"></script>
-  <script src="js/push.js?v=a8971e4e"></script>
-  <script src="js/skillet.js?v=a8971e4e"></script>
-  <script src="js/tour.js?v=a8971e4e"></script>
-  <script src="js/app.js?v=a8971e4e"></script>
+  <script src="js/basis.js?v=7122f5e3"></script>
+  <script src="js/bilder.js?v=7122f5e3"></script>
+  <script src="js/auth.js?v=7122f5e3"></script>
+  <script src="js/einrichtung.js?v=7122f5e3"></script>
+  <script src="js/haushalt.js?v=7122f5e3"></script>
+  <script src="js/liste.js?v=7122f5e3"></script>
+  <script src="js/artikel.js?v=7122f5e3"></script>
+  <script src="js/aufgaben.js?v=7122f5e3"></script>
+  <script src="js/pflanzen.js?v=7122f5e3"></script>
+  <script src="js/essen.js?v=7122f5e3"></script>
+  <script src="js/rezepte.js?v=7122f5e3"></script>
+  <script src="js/ausfluege.js?v=7122f5e3"></script>
+  <script src="js/maps.js?v=7122f5e3"></script>
+  <script src="js/start.js?v=7122f5e3"></script>
+  <script src="js/push.js?v=7122f5e3"></script>
+  <script src="js/skillet.js?v=7122f5e3"></script>
+  <script src="js/tour.js?v=7122f5e3"></script>
+  <script src="js/app.js?v=7122f5e3"></script>
 </body>
 </html>

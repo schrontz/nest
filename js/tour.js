@@ -59,13 +59,13 @@
         text: 'Ausflüge und Restaurants sammeln. Dauert keine halbe Minute.',
         schritte: [
           { ziel: '#tab-ausfluege .add-toggle-card', titel: 'Ideen sammeln',
-            text: 'Ausflug oder Restaurant, was euch einfällt. Orte aus Google Maps fügst du einfach ein, Name und Adresse füllt Nest aus.' },
+            text: 'Ausflug oder Restaurant, was euch einfällt. Orte aus Google Maps fügst du einfach ein. Flohmärkte und Ausstellungen bekommen ein Datum, dann erinnert euch Nest rechtzeitig.' },
           { ziel: '#ausfluege-liste .ausflug-pillen', nur: true, titel: 'Das Passende finden',
             text: 'Zeig nur Ausflüge oder nur Restaurants. Dann erscheinen darunter auch eure Tags, zum Beispiel „Kultur“.' },
           { ziel: '#ausfluege-liste .ausflug .ausflug-aktionen', nur: true, titel: 'Aus der Idee wird ein Plan',
             text: '„Planen“ legt einen Tag fest. Ein Restaurant steht dann abends auch im Essensplan.' },
-          { ziel: null, titel: 'Vorschlag fürs Wochenende',
-            text: 'Von Donnerstag bis Sonntag schlägt euch Nest auf der Startseite etwas vor. Je mehr Ideen drinstehen, desto besser.' }
+          { ziel: null, titel: 'Jede Woche ein Vorschlag',
+            text: 'Ab Montag schlägt euch Nest auf der Startseite etwas vor, bis ihr etwas geplant habt. Je mehr Ideen drinstehen, desto besser.' }
         ]
       }
     };
