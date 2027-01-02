@@ -1,6 +1,6 @@
 # Nest: Übergabe
 
-Stand: 27.12.2026. Nur was eine neue Session braucht. Was als Nächstes dran ist, steht im Backlog, nicht hier.
+Stand: 02.01.2027. Nur was eine neue Session braucht. Was als Nächstes dran ist, steht im Backlog, nicht hier.
 
 - **Repo:** `schrontz/nest`, Branch `main`, live unter https://schrontz.github.io/nest/ (GitHub Pages, ca. 1 Minute nach dem Push)
 - **Supabase:** Projekt `qanbxxbbngctucjbzfeb` („Nest“, eu-west-1, kostenloser Tarif)
@@ -86,6 +86,7 @@ Ohne Token: Dateien mit Zielpfad ausliefern, Jan lädt über die Weboberfläche 
 - 27.12., Tags in Unterwegs live: Migration `unterwegs_tags` (Spalte `tags`, Drinnen/Draußen aus `wo` übernommen), Fingerprint gleich, Tests `tags_test.js` (44). Nur im Browser geprüft.
 - 27.12., Einrichtung und Einladungslink: gebaut, am 28.12. gepusht, keine Datenbankänderung. Tests `einrichtung_test.js` (45), Anmeldung nachgestellt, mit echtem neuem Konto noch nicht geprüft.
 - 28.12., App-Tour für Einkaufen, Essensplan und Unterwegs gebaut, keine Datenbankänderung. Tests `tour_test.js` (54). Am 28.12. gepusht, nur im Browser geprüft, Handy-Test steht aus. Die Touren werden auch Jan und seiner Freundin angeboten (sie nutzt bisher fast nur Einkaufen): nachfragen, wie es ankam, bevor Touren für Aufgaben und Pflanzen entstehen.
+- 02.01., zeitlich begrenzte Ideen in Unterwegs und Vorschläge ab Montag: Migration `unterwegs_termine` live, Fingerprint in allen zwölf Kategorien gleich. Tests `termine_test.js` (71). Nur im Browser geprüft, Handy-Test steht aus. Zugriff lief über `add_repo` mit `push`, Jans Erlaubnis im Chat reichte, kein Token nötig.
 
 ## Lehren
 
